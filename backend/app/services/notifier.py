@@ -285,8 +285,12 @@ def run_notification_cycle() -> None:
             user = db.get(User, user_id)
             if user:
                 run_rules_for_user(db, user, user_rules)
-        # Nettoyage des journaux anciens (conserve 60 jours)
-        db.query(NotificationLog).filter(NotificationLog.sent_at < _utcnow() - datetime.timedelta(days=60)).delete()
+        # Nettoyage des journaux anciens (60 jours). Les notes (grade:...) sont conservees : elles servent de memoire
+        # des notes deja connues, les effacer ferait renvoyer toutes les anciennes notes comme nouvelles.
+        db.query(NotificationLog).filter(
+            NotificationLog.sent_at < _utcnow() - datetime.timedelta(days=60),
+            ~NotificationLog.dedupe_key.like("grade:%"),
+        ).delete(synchronize_session=False)
         db.commit()
     except Exception as e:
         db.rollback()
