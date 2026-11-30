@@ -10,7 +10,7 @@ import requests
 from ..models import User
 from .cache_service import get_cached_data, set_cached_data
 from .moodle_service import clean_html
-from .moodle_url import find_moodle_base
+from .moodle_url import find_moodle_base, resolve_token
 
 logger = logging.getLogger(__name__)
 
@@ -44,21 +44,11 @@ def _session(user: User, refresh: bool = False) -> Dict[str, Any]:
     base = find_moodle_base(c.moodle_url)
     if not base:
         raise MoodleError("Aucun Moodle trouvé à l'adresse configurée.")
-    token = c.moodle_token
-    if not token:
-        try:
-            data = requests.post(
-                f"{base}/login/token.php",
-                data={"username": c.moodle_username, "password": c.moodle_password, "service": "moodle_mobile_app"},
-                timeout=12,
-            ).json()
-        except Exception as e:
-            raise MoodleError(f"Connexion à Moodle impossible : {e}")
-        token = data.get("token")
-        if not token:
-            raise MoodleError("Identifiants Moodle refusés.")
-
     ws = f"{base}/webservice/rest/server.php"
+    token, error = resolve_token(base, c.moodle_username, c.moodle_password, c.moodle_token, force=refresh)
+    if not token:
+        raise MoodleError(error or "Identifiants Moodle refusés.")
+
     info = _call(ws, token, "core_webservice_get_site_info")
     if not isinstance(info, dict) or not info.get("userid"):
         raise MoodleError("Jeton Moodle invalide.")

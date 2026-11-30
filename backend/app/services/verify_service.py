@@ -4,7 +4,7 @@ import requests
 from typing import Dict, Any, Optional
 from scodoc_api import ScoDoc, ScoDocAuthError, ScoDocConnectionError
 from .url_guard import validate_service_url, safe_get
-from .moodle_url import find_moodle_base
+from .moodle_url import find_moodle_base, resolve_token
 
 logger = logging.getLogger(__name__)
 
@@ -108,26 +108,10 @@ def verify_moodle(url: str, username: Optional[str] = None, password: Optional[s
             "message": "Aucun Moodle trouvé à cette adresse. Indiquez l'adresse de votre Moodle (celle de sa page d'accueil, par exemple https://moodle.votre-iut.fr ou https://moodle.votre-iut.fr/moodle)."
         }
 
-    effective_token = token
+    # Mot de passe prioritaire : un jeton enregistre peut avoir expire ou avoir ete revoque
+    effective_token, token_error = resolve_token(effective_url, username, password, token, force=True)
     if not effective_token:
-        try:
-            resp = requests.post(
-                f"{effective_url}/login/token.php",
-                data={"username": username, "password": password, "service": "moodle_mobile_app"},
-                timeout=12
-            )
-            data = resp.json()
-        except Exception as e:
-            return {"success": False, "message": f"Échec de connexion Moodle : {e}"}
-
-        if not data.get("token"):
-            if data.get("errorcode") == "invalidlogin":
-                return {"success": False, "message": "Identifiant ou mot de passe Moodle incorrect."}
-            return {
-                "success": False,
-                "message": data.get("error") or "Connexion impossible (l'accès par l'application mobile n'est peut-être pas activé sur ce Moodle)."
-            }
-        effective_token = data["token"]
+        return {"success": False, "message": token_error or "Connexion Moodle impossible."}
 
     try:
         ws_url = f"{effective_url}/webservice/rest/server.php"
@@ -150,7 +134,7 @@ def verify_moodle(url: str, username: Optional[str] = None, password: Optional[s
         if not info.get("userid"):
             return {
                 "success": False,
-                "message": f"Jeton ou identifiants Moodle invalides : {info.get('message', 'Accès refusé')}"
+                "message": "Votre jeton Moodle a expiré ou a été révoqué. Saisissez votre mot de passe Moodle pour en obtenir un nouveau (ou collez un jeton récent)." if not (username and password) else f"Jeton ou identifiants Moodle invalides : {info.get('message', 'Accès refusé')}"
             }
 
         student_name = info.get("fullname")

@@ -7,7 +7,7 @@ import requests
 from bs4 import BeautifulSoup
 from .cache_service import get_cached_data, set_cached_data, moodle_cache_key
 from .url_guard import validate_service_url
-from .moodle_url import find_moodle_base
+from .moodle_url import find_moodle_base, resolve_token
 
 logger = logging.getLogger(__name__)
 
@@ -167,25 +167,13 @@ def fetch_moodle_data(
         }
         set_cached_data(cache_key, err_res, ttl_seconds=120)
         return err_res
-    auth_token = token
-
     session = requests.Session()
     adapter = requests.adapters.HTTPAdapter(pool_connections=5, pool_maxsize=10, max_retries=1)
     session.mount("http://", adapter)
     session.mount("https://", adapter)
 
-    # Sans jeton, on le genere via le service mobile
-    if not auth_token and username and password:
-        try:
-            resp = session.post(
-                f"{effective_base_url}/login/token.php",
-                data={"username": username, "password": password, "service": "moodle_mobile_app"},
-                timeout=10
-            )
-            if resp.status_code == 200:
-                auth_token = resp.json().get("token")
-        except Exception as e:
-            logger.debug(f"Generation du token Moodle echouee: {e}")
+    # Mot de passe prioritaire : un jeton enregistre peut avoir expire ou avoir ete revoque
+    auth_token, token_error = resolve_token(effective_base_url, username, password, token, force=force_refresh)
 
     if not auth_token:
         err_res = {
@@ -193,7 +181,7 @@ def fetch_moodle_data(
             "site_name": "Moodle",
             "courses": [],
             "upcoming_assignments": [],
-            "connection_error": "Échec d'authentification Moodle (Token indisponible)."
+            "connection_error": token_error or "Échec d'authentification Moodle (jeton indisponible)."
         }
         set_cached_data(cache_key, err_res, ttl_seconds=120)
         return err_res
@@ -220,7 +208,11 @@ def fetch_moodle_data(
                 "site_name": "Moodle",
                 "courses": [],
                 "upcoming_assignments": [],
-                "connection_error": f"Erreur Moodle : {site_info.get('message', 'Utilisateur non identifié')}"
+                "connection_error": (
+                    "Jeton Moodle expiré ou révoqué : saisissez votre mot de passe Moodle dans les Paramètres pour en obtenir un nouveau."
+                    if site_info.get("errorcode") == "invalidtoken"
+                    else f"Erreur Moodle : {site_info.get('message', 'Utilisateur non identifié')}"
+                )
             }
             set_cached_data(cache_key, err_res, ttl_seconds=120)
             return err_res
