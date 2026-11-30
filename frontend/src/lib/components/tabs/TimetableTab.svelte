@@ -24,8 +24,14 @@
 	// Mode d'affichage : "week" (semaine) ou "month" (mois)
 	let viewMode = $state<"week" | "month">("week");
 
+	const now = new Date();
+
+	// Le week-end, la semaine est finie : on affiche la suivante (comme la vue mobile)
+	const weekIsOver = now.getDay() === 0 || now.getDay() === 6;
+	const defaultWeekOffset = weekIsOver ? 1 : 0;
+
 	// Décalage temporel
-	let weekOffset = $state<number>(0);
+	let weekOffset = $state<number>(defaultWeekOffset);
 	let monthOffset = $state<number>(0);
 
 	// Modal de détail d'un cours
@@ -59,7 +65,6 @@
 		return h * 60 + (m || 0);
 	}
 
-	const now = new Date();
 	const todayIso = toLocalIsoDate(now);
 
 	// ----------------------------------------------------
@@ -97,8 +102,13 @@
 		const offset = weekOffset;
 		const current = isoToDate(mobileDayIso);
 		if (weekOffsetOf(current) === offset) return;
-		if (offset === 0) {
+		if (offset === defaultWeekOffset) {
 			mobileDayIso = toLocalIsoDate(startDay);
+			return;
+		}
+		if (offset === 0) {
+			// Week-end : la semaine écoulée s'ouvre sur son dernier jour ouvré
+			mobileDayIso = toLocalIsoDate(nextWorkingDay(now, -1));
 			return;
 		}
 		const weekday = Math.min((current.getDay() + 6) % 7, 4);
@@ -398,13 +408,13 @@
 				<button
 					type="button"
 					onclick={() => {
-						if (viewMode === "week") weekOffset = 0;
+						if (viewMode === "week") weekOffset = defaultWeekOffset;
 						else monthOffset = 0;
 					}}
-					class="px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors {(viewMode === 'week' && weekOffset === 0) || (viewMode === 'month' && monthOffset === 0) ? 'text-fg bg-app-raised' : 'text-muted hover:text-fg'}"
+					class="px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors {(viewMode === 'week' && weekOffset === defaultWeekOffset) || (viewMode === 'month' && monthOffset === 0) ? 'text-fg bg-app-raised' : 'text-muted hover:text-fg'}"
 				>
 					{#if viewMode === "week"}
-						{weekOffset === 0 ? "Cette semaine" : `Semaine ${weekOffset > 0 ? '+' : ''}${weekOffset}`}
+						{weekOffset === 0 ? "Cette semaine" : weekOffset === 1 ? "Semaine prochaine" : `Semaine ${weekOffset > 0 ? '+' : ''}${weekOffset}`}
 					{:else}
 						{monthOffset === 0 ? "Ce mois" : monthLabel()}
 					{/if}
