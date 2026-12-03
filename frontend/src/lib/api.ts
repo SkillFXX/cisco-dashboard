@@ -9,6 +9,28 @@ function getAuthHeader(): Record<string, string> {
 	return {};
 }
 
+/** Echec reseau (hors connexion, serveur injoignable) : distinct d'une erreur renvoyee par l'API. */
+export class NetworkError extends Error {
+	constructor() {
+		super(
+			typeof navigator !== "undefined" && navigator.onLine === false
+				? "Vous êtes hors connexion. Vos données s'afficheront dès que le réseau sera revenu."
+				: "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
+		);
+		this.name = "NetworkError";
+	}
+}
+
+async function fetchOrThrow(input: string, init?: RequestInit): Promise<Response> {
+	try {
+		return await fetch(input, init);
+	} catch (e) {
+		// fetch ne rejette que pour un echec reseau (« Failed to fetch » / « Load failed » / « NetworkError... »)
+		if (e instanceof TypeError) throw new NetworkError();
+		throw e;
+	}
+}
+
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
 	const headers: Record<string, string> = {
 		"Content-Type": "application/json",
@@ -16,7 +38,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 		...(options.headers as Record<string, string> | undefined)
 	};
 
-	const res = await fetch(`${API_BASE}${endpoint}`, {
+	const res = await fetchOrThrow(`${API_BASE}${endpoint}`, {
 		...options,
 		headers
 	});
@@ -169,7 +191,7 @@ export const api = {
 
 	/** Telecharge un fichier Moodle via le serveur (le jeton Moodle ne quitte jamais le serveur). */
 	async fetchResourceFile(courseId: number, cmid: number, index: number, inline = false): Promise<Blob> {
-		const res = await fetch(`${API_BASE}/moodle/resources/courses/${courseId}/modules/${cmid}/files/${index}?inline=${inline}`, {
+		const res = await fetchOrThrow(`${API_BASE}/moodle/resources/courses/${courseId}/modules/${cmid}/files/${index}?inline=${inline}`, {
 			headers: getAuthHeader()
 		});
 		if (!res.ok) {

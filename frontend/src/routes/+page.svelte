@@ -72,11 +72,15 @@
 			const tab = (e as CustomEvent<string>).detail;
 			if (TABS.includes(tab)) activeTab = tab;
 		};
+		// Retour du reseau : recharger les donnees des onglets (elles n'ont pas pu etre chargees hors connexion)
+		const reconnected = () => (dataVersion += 1);
 		window.addEventListener("cisco:tasks-changed", refresh);
 		window.addEventListener("cisco:goto", goto);
+		window.addEventListener("online", reconnected);
 		return () => {
 			window.removeEventListener("cisco:tasks-changed", refresh);
 			window.removeEventListener("cisco:goto", goto);
+			window.removeEventListener("online", reconnected);
 		};
 	});
 

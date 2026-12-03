@@ -1,5 +1,5 @@
 import { publicOverview } from "./publicOverview.svelte";
-import { api } from "../api";
+import { api, NetworkError } from "../api";
 
 export interface UserProfile {
 	id: number;
@@ -49,8 +49,11 @@ class AuthStore {
 				this.user = userMe;
 				localStorage.setItem("cisco_user", JSON.stringify(userMe));
 			} catch (e) {
-				console.warn("Session check failed", e);
-				this.logout();
+				// Hors connexion : on garde la session (l'utilisateur enregistre reste affiche), seul un refus du serveur deconnecte
+				if (!(e instanceof NetworkError)) {
+					console.warn("Session check failed", e);
+					this.logout();
+				}
 			}
 		}
 		this.isLoading = false;

@@ -3,6 +3,7 @@
 	import type { LayoutProps } from './$types';
 	import { onMount } from 'svelte';
 	import { theme } from '$lib/stores/theme.svelte';
+	import OfflineBanner from '$lib/components/OfflineBanner.svelte';
 
 	onMount(() => theme.init());
 
@@ -15,4 +16,5 @@
 	<link rel="shortcut icon" type="image/png" href="/icon.png" />
 </svelte:head>
 
+<OfflineBanner />
 {@render children()}
