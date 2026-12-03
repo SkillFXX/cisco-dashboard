@@ -177,4 +177,5 @@ class PublicProfile(Base):
     user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
     enabled = Column(Boolean, default=False, nullable=False)
     display_name = Column(String(40), nullable=True)
+    show_photo = Column(Boolean, default=True, nullable=False)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)

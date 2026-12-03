@@ -7,10 +7,11 @@
 	import { publicOverview } from "$lib/stores/publicOverview.svelte";
 	import { Users } from "lucide-svelte";
 
-	type Me = { enabled: boolean; display_name: string | null; default_name: string; scodoc_ready: boolean };
+	type Me = { enabled: boolean; display_name: string | null; show_photo: boolean; default_name: string; scodoc_ready: boolean };
 
 	let me = $state<Me | null>(null);
 	let nameDraft = $state("");
+	let showPhoto = $state(true);
 	let saving = $state(false);
 	let saved = $state(false);
 	let error = $state("");
@@ -19,6 +20,7 @@
 		try {
 			me = await api.getPublicMe();
 			nameDraft = me.display_name ?? "";
+			showPhoto = me.show_photo;
 		} catch (e: any) {
 			error = e.message || "Impossible de charger le mode public.";
 		}
@@ -29,7 +31,7 @@
 		saved = false;
 		error = "";
 		try {
-			me = await api.setPublicMe({ enabled, display_name: nameDraft.trim() || null });
+			me = await api.setPublicMe({ enabled, display_name: nameDraft.trim() || null, show_photo: showPhoto });
 			saved = true;
 			await publicOverview.load(true);
 		} catch (e: any) {
@@ -59,6 +61,7 @@
 				<p class="font-semibold text-fg">Visible par les étudiants qui l'ont activé</p>
 				<ul class="list-disc pl-4 text-muted space-y-0.5">
 					<li>votre nom affiché{me ? ` (par défaut « ${me.default_name} »)` : ""}</li>
+					<li>votre photo de profil en miniature (au choix ci-dessous)</li>
 					<li>vos notes, vos moyennes et votre rang</li>
 				</ul>
 			</div>
@@ -66,7 +69,7 @@
 				<p class="font-semibold text-fg">Jamais partagé</p>
 				<ul class="list-disc pl-4 text-muted space-y-0.5">
 					<li>vos absences et retards</li>
-					<li>votre e-mail, votre photo, votre numéro étudiant</li>
+					<li>votre e-mail et votre numéro étudiant</li>
 					<li>vos identifiants et vos devoirs</li>
 				</ul>
 			</div>
@@ -88,6 +91,11 @@
 			/>
 		</div>
 
+		<label class="flex items-center gap-2.5 text-xs text-fg cursor-pointer w-fit">
+			<input type="checkbox" bind:checked={showPhoto} class="w-4 h-4 accent-cyan-600" />
+			Afficher ma photo de profil (miniature) aux autres étudiants
+		</label>
+
 		{#if error}<p class="text-xs text-red-400 bg-red-600/15 rounded-lg p-3" role="alert">{error}</p>{/if}
 		{#if me && !me.scodoc_ready && !me.enabled}
 			<p class="text-xs text-amber-400 bg-amber-600/15 rounded-lg p-3">Connectez d'abord ScoDoc ci-dessus : il n'y a pas encore de notes à partager.</p>
@@ -95,7 +103,7 @@
 
 		<div class="flex items-center gap-3 flex-wrap">
 			{#if me?.enabled}
-				<Button variant="cisco" onclick={() => save(true)} disabled={saving}>{saved && !saving ? "Enregistré" : "Enregistrer le nom"}</Button>
+				<Button variant="cisco" onclick={() => save(true)} disabled={saving}>{saved && !saving ? "Enregistré" : "Enregistrer"}</Button>
 				<Button variant="secondary" onclick={() => save(false)} disabled={saving}>Désactiver le mode public</Button>
 			{:else}
 				<Button variant="cisco" onclick={() => save(true)} disabled={saving || !me || !me.scodoc_ready}>

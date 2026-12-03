@@ -15,6 +15,7 @@ router = APIRouter(prefix="/api/public", tags=["public"])
 class PublicIn(BaseModel):
     enabled: bool
     display_name: Optional[str] = Field(default=None, max_length=svc.MAX_NAME)
+    show_photo: bool = True
 
 
 def _state(db: Session, user: User) -> dict:
@@ -23,6 +24,7 @@ def _state(db: Session, user: User) -> dict:
     return {
         "enabled": bool(profile and profile.enabled),
         "display_name": profile.display_name if profile else None,
+        "show_photo": bool(profile.show_photo) if profile else True,
         "default_name": svc.default_name(user, data),
         "scodoc_ready": data is not None,
     }
@@ -43,6 +45,7 @@ def update_me(payload: PublicIn, current_user: User = Depends(get_current_user),
         db.add(profile)
     profile.enabled = payload.enabled
     profile.display_name = svc.clean_name(payload.display_name)
+    profile.show_photo = payload.show_photo
     db.commit()
     return _state(db, current_user)
 

@@ -1,6 +1,6 @@
 import { api } from "$lib/api";
 
-export type PublicStudent = { id: number; name: string; is_me: boolean; moyenne_generale: number | null; rang: number | null; total_promo: number | null };
+export type PublicStudent = { id: number; name: string; is_me: boolean; moyenne_generale: number | null; rang: number | null; total_promo: number | null; photo: string | null };
 export type PublicNote = { id: number; note: number };
 
 const MAX_AGE_MS = 60_000;
@@ -37,11 +37,11 @@ class PublicOverviewStore {
 	}
 
 	/** Notes des etudiants en mode public pour une evaluation, avec leur nom. */
-	notesFor(evaluationId: number | string | null | undefined): { id: number; name: string; is_me: boolean; note: number }[] {
+	notesFor(evaluationId: number | string | null | undefined): { id: number; name: string; is_me: boolean; note: number; photo: string | null }[] {
 		if (evaluationId === null || evaluationId === undefined) return [];
 		const byId = new Map(this.students.map((s) => [s.id, s]));
 		return (this.evaluations[String(evaluationId)] ?? [])
-			.map((n) => ({ id: n.id, name: byId.get(n.id)?.name ?? "Étudiant", is_me: !!byId.get(n.id)?.is_me, note: n.note }))
+			.map((n) => ({ id: n.id, name: byId.get(n.id)?.name ?? "Étudiant", is_me: !!byId.get(n.id)?.is_me, note: n.note, photo: byId.get(n.id)?.photo ?? null }))
 			.sort((a, b) => b.note - a.note);
 	}
 

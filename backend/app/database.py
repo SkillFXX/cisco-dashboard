@@ -54,6 +54,13 @@ def init_db():
                     conn.commit()
             except Exception as e:
                 print(f"Warning during grade_snapshots migration: {e}")
+            try:
+                pub_cols = [r[1] for r in conn.execute(text("PRAGMA table_info(public_profiles);")).fetchall()]
+                if pub_cols and "show_photo" not in pub_cols:
+                    conn.execute(text("ALTER TABLE public_profiles ADD COLUMN show_photo BOOLEAN NOT NULL DEFAULT 1;"))
+                    conn.commit()
+            except Exception as e:
+                print(f"Warning during public_profiles migration: {e}")
 
         with engine.connect() as conn:
             conn.execute(text("CREATE INDEX IF NOT EXISTS ix_personal_tasks_user_id ON personal_tasks (user_id)"))

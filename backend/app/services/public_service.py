@@ -1,8 +1,11 @@
 """Mode public : partage volontaire des notes, de la moyenne et du rang entre etudiants d'une meme promo.
 
-Seules les donnees deja en cache (ScoDoc) sont lues : aucun appel supplementaire. Les absences, l'email, la photo
-et le numero etudiant ne sont jamais exposes.
+Seules les donnees deja en cache (ScoDoc) sont lues : aucun appel supplementaire. Les absences, l'email et le numero
+etudiant ne sont jamais exposes ; la photo n'est partagee (en miniature) que si l'etudiant l'a acceptee.
 """
+import base64
+import hashlib
+import io
 import urllib.parse
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -13,6 +16,35 @@ from .cache_service import get_cached_data
 from .scodoc_service import fetch_scodoc_data
 
 MAX_NAME = 40
+THUMB_SIZE = 72
+_thumbs: Dict[Tuple[int, str], Optional[str]] = {}
+
+
+def thumbnail(user_id: int, photo_b64: Optional[str]) -> Optional[str]:
+    """Miniature carree JPEG (data URI, ~2 Ko) de la photo ScoDoc ; recalculee seulement si la photo change."""
+    if not photo_b64:
+        return None
+    key = (user_id, hashlib.sha1(photo_b64.encode("utf-8")).hexdigest())
+    if key in _thumbs:
+        return _thumbs[key]
+    result: Optional[str] = None
+    try:
+        from PIL import Image  # Pillow est deja une dependance (image de l'emploi du temps)
+
+        raw = base64.b64decode(photo_b64.split(",", 1)[-1])
+        img = Image.open(io.BytesIO(raw)).convert("RGB")
+        side = min(img.size)
+        left, top = (img.width - side) // 2, max(0, int((img.height - side) * 0.25))  # visage : plutot vers le haut
+        img = img.crop((left, top, left + side, top + side)).resize((THUMB_SIZE, THUMB_SIZE))
+        out = io.BytesIO()
+        img.save(out, "JPEG", quality=80, optimize=True)
+        result = "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode("ascii")
+    except Exception:
+        result = None
+    for k in [k for k in _thumbs if k[0] == user_id]:
+        _thumbs.pop(k)
+    _thumbs[key] = result
+    return result
 
 
 def _norm_url(url: Optional[str]) -> str:
@@ -91,6 +123,7 @@ def summary(entry: Dict[str, Any], me_id: int) -> Dict[str, Any]:
         "moyenne_generale": st.get("moyenne_generale"),
         "rang": st.get("rang"),
         "total_promo": st.get("total_promo"),
+        "photo": thumbnail(entry["user"].id, (entry["data"].get("etudiant") or {}).get("photo_base64")) if entry["profile"].show_photo else None,
     }
 
 

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { cn, formatGrade } from "$lib/utils";
 	import { publicOverview } from "$lib/stores/publicOverview.svelte";
+	import Avatar from "./Avatar.svelte";
+	import AvatarMark from "./AvatarMark.svelte";
 
 	// Position de chaque étudiant en mode public sur la moyenne générale ou le rang (graphique à points ou liste).
 	let {
@@ -21,8 +23,10 @@
 
 	const W = 640;
 	const PAD = { left: 24, right: 24 };
-	const AXIS_Y = 96;
-	const ROWS = 5;
+	const AV_R = 13;
+	const ROW_H = 30;
+	const ROWS = 3;
+	const AXIS_Y = 28 + ROWS * ROW_H;
 	const lo = $derived(isRank ? 1 : 0);
 	const hi = $derived(isRank ? totalPromo : 20);
 	// Rang : la 1re place est à gauche, comme une échelle de classement
@@ -35,10 +39,10 @@
 			.sort((a, b) => ((isRank ? a.rang : a.moyenne_generale) as number) - ((isRank ? b.rang : b.moyenne_generale) as number))
 			.map((s) => {
 				const x = xOf((isRank ? s.rang : s.moyenne_generale) as number);
-				let row = rows.findIndex((xs) => xs.every((px) => Math.abs(px - x) > 13));
+				let row = rows.findIndex((xs) => xs.every((px) => Math.abs(px - x) > AV_R * 2 + 3));
 				if (row < 0) row = ROWS - 1;
 				rows[row].push(x);
-				return { ...s, x, y: AXIS_Y - 14 - row * 14 };
+				return { ...s, x, y: AXIS_Y - 6 - AV_R - row * ROW_H };
 			});
 	});
 	let hoveredDot = $derived(dots.find((d) => d.id === hovered) ?? null);
@@ -97,29 +101,22 @@
 					<line x1={hoveredDot.x} x2={hoveredDot.x} y1="8" y2={AXIS_Y} stroke="currentColor" class="text-fg/30" stroke-dasharray="3 3" />
 				{/if}
 				{#each dots as d (d.id)}
-					<circle
-						cx={d.x}
-						cy={d.y}
-						r={hovered === d.id ? 7 : 5.5}
-						class={d.is_me ? "fill-cyan-500" : "fill-fg/80"}
-						stroke="var(--app-card)"
-						stroke-width="1.5"
-						role="presentation"
-						onpointerenter={() => (hovered = d.id)}
-						onpointerleave={() => (hovered = null)}
-					/>
+					<AvatarMark x={d.x} y={d.y} r={AV_R} photo={d.photo} name={d.name} me={d.is_me} active={hovered === d.id} onenter={() => (hovered = d.id)} onleave={() => (hovered = null)} />
 				{/each}
 			</svg>
 			<div class="flex items-center gap-4 text-[11px] text-muted">
-				<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cyan-500"></span>Vous</span>
-				<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-fg/80"></span>Étudiants en mode public ({others.length})</span>
+				<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full ring-2 ring-cyan-500 bg-app-raised"></span>Vous</span>
+				<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full ring-2 ring-fg/30 bg-app-raised"></span>Étudiants en mode public ({others.length})</span>
 			</div>
 		{:else}
 			<ul class="divide-y divide-app-border rounded-lg border border-app-border">
 				{#each byRank as s (s.id)}
 					<li class={cn("flex items-center gap-3 px-3 py-2 text-sm", s.is_me && "bg-cyan-600/10")}>
 						<span class="w-10 text-xs text-subtle tabular-nums">{s.rang ? `#${s.rang}` : "–"}</span>
-						<span class="flex-1 min-w-0 truncate text-fg {s.is_me ? 'font-semibold' : ''}">{s.name}{s.is_me ? " (vous)" : ""}</span>
+						<span class="flex-1 min-w-0 flex items-center gap-2">
+							<Avatar photo={s.photo} name={s.name} me={s.is_me} size={24} />
+							<span class="truncate text-fg {s.is_me ? 'font-semibold' : ''}">{s.name}{s.is_me ? " (vous)" : ""}</span>
+						</span>
 						<span class="text-xs text-subtle tabular-nums">{s.total_promo ? `sur ${s.total_promo}` : ""}</span>
 						<span class="w-14 text-right font-bold text-fg tabular-nums">{formatGrade(s.moyenne_generale)}</span>
 					</li>

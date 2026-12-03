@@ -285,11 +285,11 @@ export const api = {
 
 	// Mode public (partage volontaire entre etudiants de la promo)
 	async getPublicMe() {
-		return await request<{ enabled: boolean; display_name: string | null; default_name: string; scodoc_ready: boolean }>("/public/me");
+		return await request<{ enabled: boolean; display_name: string | null; show_photo: boolean; default_name: string; scodoc_ready: boolean }>("/public/me");
 	},
 
-	async setPublicMe(payload: { enabled: boolean; display_name?: string | null }) {
-		return await request<{ enabled: boolean; display_name: string | null; default_name: string; scodoc_ready: boolean }>("/public/me", {
+	async setPublicMe(payload: { enabled: boolean; display_name?: string | null; show_photo?: boolean }) {
+		return await request<{ enabled: boolean; display_name: string | null; show_photo: boolean; default_name: string; scodoc_ready: boolean }>("/public/me", {
 			method: "PUT",
 			body: JSON.stringify(payload)
 		});

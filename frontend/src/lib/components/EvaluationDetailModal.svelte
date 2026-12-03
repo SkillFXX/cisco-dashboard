@@ -3,6 +3,8 @@
 	import { api } from "$lib/api";
 	import { formatDateFr, cn } from "$lib/utils";
 	import { publicOverview } from "$lib/stores/publicOverview.svelte";
+	import Avatar from "./Avatar.svelte";
+	import AvatarMark from "./AvatarMark.svelte";
 	import { RefreshCw } from "lucide-svelte";
 
 	let {
@@ -60,7 +62,9 @@
 	const plotW = W - PAD.left - PAD.right;
 	const plotH = PLOT_H;
 	const STRIP_ROWS = 3;
-	const STRIP_H = 16 + STRIP_ROWS * 11;
+	const AV_R = 10;
+	const ROW_H = 23;
+	const STRIP_H = 14 + STRIP_ROWS * ROW_H;
 	let stripH = $derived(peers.length ? STRIP_H : 0);
 	let H = $derived(PAD.top + plotH + stripH + PAD.bottom);
 	const slot = plotW / BINS;
@@ -74,10 +78,10 @@
 			.sort((a, b) => a.note - b.note)
 			.map((p) => {
 				const x = xNote(p.note);
-				let row = rowsEnd.findIndex((xs) => xs.every((px) => Math.abs(px - x) > 9));
+				let row = rowsEnd.findIndex((xs) => xs.every((px) => Math.abs(px - x) > AV_R * 2 + 2));
 				if (row < 0) row = STRIP_ROWS - 1;
 				rowsEnd[row].push(x);
-				return { ...p, x, y: PAD.top + plotH + 15 + row * 11 };
+				return { ...p, x, y: PAD.top + plotH + 8 + AV_R + row * ROW_H };
 			});
 	});
 	let hoveredDot = $derived(dots.find((d) => d.id === hoveredPeer) ?? null);
@@ -219,17 +223,7 @@
 								<line x1={hoveredDot.x} x2={hoveredDot.x} y1={PAD.top} y2={PAD.top + plotH + stripH - 2} stroke="currentColor" class="text-fg/30" stroke-dasharray="3 3" />
 							{/if}
 							{#each dots as d (d.id)}
-								<circle
-									cx={d.x}
-									cy={d.y}
-									r={hoveredPeer === d.id ? 6 : 4.5}
-									class={d.is_me ? "fill-cyan-500" : "fill-fg/80"}
-									stroke="var(--app-card)"
-									stroke-width="1"
-									role="presentation"
-									onpointerenter={() => (hoveredPeer = d.id)}
-									onpointerleave={() => (hoveredPeer = null)}
-								/>
+								<AvatarMark x={d.x} y={d.y} r={AV_R} photo={d.photo} name={d.name} me={d.is_me} active={hoveredPeer === d.id} onenter={() => (hoveredPeer = d.id)} onleave={() => (hoveredPeer = null)} />
 							{/each}
 						{/if}
 
@@ -240,26 +234,37 @@
 
 					{#if dots.length}
 						<div class="flex items-center gap-4 text-[11px] text-muted mt-1">
-							<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cyan-500"></span>Vous</span>
-							<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-fg/80"></span>Étudiants en mode public ({others.length})</span>
+							<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full ring-2 ring-cyan-500 bg-app-raised"></span>Vous</span>
+							<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full ring-2 ring-fg/30 bg-app-raised"></span>Étudiants en mode public ({others.length})</span>
 						</div>
 					{/if}
 					{:else}
 						<!-- Vue liste : notes précises des étudiants en mode public -->
 						{#if peers.length}
-							<ul class="divide-y divide-app-border rounded-lg border border-app-border">
-								{#each peers as p, i (p.id)}
-									<li class={cn("flex items-center gap-3 px-3 py-2 text-sm", p.is_me && "bg-cyan-600/10")}>
-										<span class="w-7 text-xs text-subtle tabular-nums">#{i + 1}</span>
-										<span class="flex-1 min-w-0 truncate text-fg {p.is_me ? 'font-semibold' : ''}">{p.name}{p.is_me ? " (vous)" : ""}</span>
-										{#if stats.moy !== null}
-											<span class="text-xs tabular-nums {p.note >= stats.moy ? 'text-emerald-400' : 'text-rose-400'}">{p.note >= stats.moy ? "+" : ""}{fmt(p.note - stats.moy)}</span>
-										{/if}
-										<span class="w-14 text-right font-bold text-fg tabular-nums">{fmt(p.note)}</span>
-									</li>
-								{/each}
-							</ul>
-							<p class="text-[11px] text-subtle mt-1.5">Écart à la moyenne de la promo ({fmt(stats.moy)}). Seuls les étudiants en mode public sont listés.</p>
+							<div class="rounded-lg border border-app-border">
+								<div class="flex items-center gap-3 px-3 py-1.5 text-[10px] uppercase tracking-wider text-subtle border-b border-app-border">
+									<span class="w-7">Rang</span>
+									<span class="flex-1">Étudiant</span>
+									<span class="w-20 text-right" title="Écart entre la note et la moyenne de la promo">Écart moy.</span>
+									<span class="w-14 text-right">Note</span>
+								</div>
+								<ul class="divide-y divide-app-border">
+									{#each peers as p, i (p.id)}
+										<li class={cn("flex items-center gap-3 px-3 py-2 text-sm", p.is_me && "bg-cyan-600/10")}>
+											<span class="w-7 text-xs text-subtle tabular-nums">#{i + 1}</span>
+											<span class="flex-1 min-w-0 flex items-center gap-2">
+												<Avatar photo={p.photo} name={p.name} me={p.is_me} size={24} />
+												<span class="truncate text-fg {p.is_me ? 'font-semibold' : ''}">{p.name}{p.is_me ? " (vous)" : ""}</span>
+											</span>
+											<span class="w-20 text-right text-xs tabular-nums {stats.moy === null ? 'text-subtle' : p.note >= stats.moy ? 'text-emerald-400' : 'text-rose-400'}">
+												{stats.moy === null ? "" : `${p.note >= stats.moy ? "+" : ""}${fmt(p.note - stats.moy)}`}
+											</span>
+											<span class="w-14 text-right font-bold text-fg tabular-nums">{fmt(p.note)}</span>
+										</li>
+									{/each}
+								</ul>
+							</div>
+							<p class="text-[11px] text-subtle mt-1.5">« Écart moy. » compare chaque note à la moyenne de la promo ({fmt(stats.moy)}) : + au-dessus, − en dessous. Seuls les étudiants en mode public sont listés.</p>
 						{:else}
 							<p class="text-xs text-muted border border-dashed border-app-border rounded-lg p-4 text-center">Personne en mode public n'a de note pour cette évaluation.</p>
 						{/if}
