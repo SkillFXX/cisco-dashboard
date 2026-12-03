@@ -167,3 +167,14 @@ class GradeSnapshot(Base):
     moyenne = Column(Float, nullable=True)
     rang = Column(Integer, nullable=True)
     total_promo = Column(Integer, nullable=True)
+    moy_promo = Column(Float, nullable=True)  # moyenne de la promo (classe) ce jour-la
+
+
+class PublicProfile(Base):
+    """Mode public : l'etudiant accepte de partager ses notes, sa moyenne et son rang avec les autres etudiants de sa promo qui ont fait de meme."""
+    __tablename__ = "public_profiles"
+
+    user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
+    enabled = Column(Boolean, default=False, nullable=False)
+    display_name = Column(String(40), nullable=True)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)

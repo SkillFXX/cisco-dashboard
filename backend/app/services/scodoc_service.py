@@ -64,6 +64,8 @@ def record_grade_snapshot(user_id: int, stats: Dict[str, Any]) -> None:
         row.moyenne = float(moyenne) if moyenne is not None else None
         row.rang = int(rang) if rang is not None else None
         row.total_promo = stats.get("total_promo")
+        moy_promo = stats.get("moy_promo")
+        row.moy_promo = float(moy_promo) if moy_promo is not None else row.moy_promo
         db.commit()
     except Exception as e:
         db.rollback()
@@ -226,6 +228,7 @@ def fetch_scodoc_data(
             "connection_error": None,
             "formation": releve.formation,
             "annee_universitaire": releve.annee_universitaire,
+            "semestre_numero": getattr(releve, "semestre_numero", None),
             "etudiant": {
                 "nom": releve.etudiant.nom,
                 "prenom": releve.etudiant.prenom,

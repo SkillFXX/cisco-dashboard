@@ -12,6 +12,7 @@
 	import TasksTab from "$lib/components/tabs/TasksTab.svelte";
 	import AbsencesTab from "$lib/components/tabs/AbsencesTab.svelte";
 	import ResourcesTab from "$lib/components/tabs/ResourcesTab.svelte";
+	import PromoTab from "$lib/components/tabs/PromoTab.svelte";
 	import SettingsTab from "$lib/components/tabs/SettingsTab.svelte";
 	import AuthView from "$lib/components/AuthView.svelte";
 	import OpenSourceFooter from "$lib/components/OpenSourceFooter.svelte";
@@ -56,7 +57,7 @@
 		window.scrollTo({ top: 0 });
 	});
 
-	const TABS = ["dashboard", "timetable", "grades", "tasks", "resources", "absences", "notifications", "settings", "admin"];
+	const TABS = ["dashboard", "timetable", "grades", "tasks", "resources", "promo", "absences", "notifications", "settings", "admin"];
 
 	onMount(async () => {
 		// Raccourcis de l'application installée (?tab=tasks)
@@ -127,6 +128,9 @@
 						{/if}
 						{#if visited.has("resources")}
 							<div class="tab-pane" class:hidden={activeTab !== "resources"}><ResourcesTab onNavigate={(tab: string) => (activeTab = tab)} /></div>
+						{/if}
+						{#if visited.has("promo")}
+							<div class="tab-pane" class:hidden={activeTab !== "promo"}><PromoTab onNavigate={(tab: string) => (activeTab = tab)} /></div>
 						{/if}
 						{#if visited.has("absences")}
 							<div class="tab-pane" class:hidden={activeTab !== "absences"}><AbsencesTab /></div>

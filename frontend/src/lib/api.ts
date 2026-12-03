@@ -280,7 +280,27 @@ export const api = {
 	},
 	// Évolution moyenne / rang
 	async getGradeHistory() {
-		return await request<Array<{ day: string; moyenne: number | null; rang: number | null; total_promo: number | null }>>("/scodoc/history");
+		return await request<Array<{ day: string; moyenne: number | null; rang: number | null; total_promo: number | null; moy_promo: number | null }>>("/scodoc/history");
+	},
+
+	// Mode public (partage volontaire entre etudiants de la promo)
+	async getPublicMe() {
+		return await request<{ enabled: boolean; display_name: string | null; default_name: string; scodoc_ready: boolean }>("/public/me");
+	},
+
+	async setPublicMe(payload: { enabled: boolean; display_name?: string | null }) {
+		return await request<{ enabled: boolean; display_name: string | null; default_name: string; scodoc_ready: boolean }>("/public/me", {
+			method: "PUT",
+			body: JSON.stringify(payload)
+		});
+	},
+
+	async getPublicStudents() {
+		return await request<any>("/public/students");
+	},
+
+	async getPublicStudent(id: number) {
+		return await request<any>(`/public/students/${id}`);
 	},
 
 	// Assistant IA (Gemini)

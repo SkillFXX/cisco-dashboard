@@ -16,6 +16,7 @@
 		grades: { category: "Notes", page: "Relevé" },
 		tasks: { category: "Devoirs", page: "Échéances" },
 		resources: { category: "Ressources", page: "Cours Moodle" },
+		promo: { category: "Promo", page: "Mode public" },
 		absences: { category: "Absences", page: "Bilan" },
 		settings: { category: "Paramètres", page: "Services" },
 		notifications: { category: "Notifications", page: "Alertes personnalisées" },

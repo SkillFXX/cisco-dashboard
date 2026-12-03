@@ -489,8 +489,8 @@
 <!-- Évolution détaillée de la moyenne ou du rang -->
 <Modal
 	bind:open={historyOpen}
-	title={historyMetric === "rang" ? "Évolution du classement" : "Évolution de la moyenne générale"}
-	description="Un point par jour de connexion. Survolez la courbe pour voir chaque relevé."
+	title={historyMetric === "rang" ? "Évolution du classement" : "Évolution de la moyenne générale et de la promo"}
+	description={historyMetric === "rang" ? "Un point par jour de connexion. Survolez la courbe pour voir chaque relevé." : "Un point par jour de connexion ; les pointillés montrent la moyenne de la promo. Survolez la courbe pour voir chaque relevé."}
 	class="max-w-2xl"
 >
 	{#if historyMetric}

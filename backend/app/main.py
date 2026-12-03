@@ -7,7 +7,7 @@ from .database import engine, Base, init_db
 from .models import User, UserCredentials, PersonalTask
 from .services.notifier import start_scheduler, stop_scheduler
 from .services.prefetch import start_prefetch, stop_prefetch
-from .routers import auth, settings as settings_router, scodoc, moodle, timetable, tasks, dashboard, admin, notifications, ai
+from .routers import auth, settings as settings_router, scodoc, moodle, timetable, tasks, dashboard, admin, notifications, ai, public
 
 # Setup logging
 logging.basicConfig(level=logging.INFO)
@@ -94,6 +94,7 @@ app.include_router(tasks.router)
 app.include_router(admin.router)
 app.include_router(notifications.router)
 app.include_router(ai.router)
+app.include_router(public.router)
 
 @app.get("/")
 def root():

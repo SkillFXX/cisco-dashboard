@@ -119,6 +119,6 @@ def get_history(
         .all()
     )
     return [
-        {"day": r.day, "moyenne": r.moyenne, "rang": r.rang, "total_promo": r.total_promo}
+        {"day": r.day, "moyenne": r.moyenne, "rang": r.rang, "total_promo": r.total_promo, "moy_promo": r.moy_promo}
         for r in rows
     ]

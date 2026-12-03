@@ -7,6 +7,7 @@ import {
 	Settings,
 	Bell,
 	Library,
+	Users,
 	ShieldCheck
 } from "lucide-svelte";
 
@@ -25,6 +26,7 @@ export const navItems: NavItem[] = [
 	{ id: "grades", label: "Notes", icon: FileText, primary: true },
 	{ id: "tasks", label: "Devoirs", icon: GraduationCap, primary: true },
 	{ id: "resources", label: "Ressources", icon: Library },
+	{ id: "promo", label: "Promo", icon: Users },
 	{ id: "absences", label: "Absences", icon: Clock },
 	{ id: "notifications", label: "Notifications", icon: Bell },
 	{ id: "settings", label: "Paramètres", icon: Settings },

@@ -2,7 +2,7 @@
 	import { TrendingUp, TrendingDown, Minus } from "lucide-svelte";
 	import { smoothPath } from "$lib/utils";
 
-	type Point = { day: string; moyenne: number | null; rang: number | null; total_promo: number | null };
+	type Point = { day: string; moyenne: number | null; rang: number | null; total_promo: number | null; moy_promo?: number | null };
 
 	let { data = [], metric = "moyenne" }: { data: Point[]; metric?: "moyenne" | "rang" } = $props();
 
@@ -14,10 +14,12 @@
 
 	let points = $derived(data.filter((d) => d[metric] !== null && d[metric] !== undefined));
 	let isRank = $derived(metric === "rang");
+	// Moyenne de la promo (classe), superposée à la courbe de moyenne
+	let promoPoints = $derived(metric === "moyenne" ? data.filter((d) => d.moy_promo != null) : []);
 
 	let layout = $derived.by(() => {
 		if (points.length === 0) return null;
-		const values = points.map((p) => p[metric] as number);
+		const values = [...points.map((p) => p[metric] as number), ...promoPoints.map((p) => p.moy_promo as number)];
 		let lo: number, hi: number;
 		if (isRank) {
 			lo = 1;
@@ -29,18 +31,21 @@
 			hi = Math.min(20, Math.ceil(Math.max(...values) + 1));
 			if (hi - lo < 4) hi = Math.min(20, lo + 4);
 		}
-		const t0 = new Date(points[0].day).getTime();
-		const t1 = new Date(points[points.length - 1].day).getTime();
+		const times = [...points, ...promoPoints].map((p) => new Date(p.day).getTime());
+		const t0 = Math.min(...times);
+		const t1 = Math.max(...times);
 		const span = Math.max(t1 - t0, 1);
 		const innerW = W - PAD.left - PAD.right;
 		const innerH = H - PAD.top - PAD.bottom;
-		const x = (day: string) => PAD.left + (points.length === 1 ? innerW / 2 : ((new Date(day).getTime() - t0) / span) * innerW);
+		const x = (day: string) => PAD.left + (t1 === t0 ? innerW / 2 : ((new Date(day).getTime() - t0) / span) * innerW);
 		// Moyenne : valeur haute en haut. Rang : rang 1 (meilleur) en haut.
 		const y = (v: number) => PAD.top + (isRank ? (v - lo) / (hi - lo) : 1 - (v - lo) / (hi - lo)) * innerH;
 		const coords = points.map((p) => ({ x: x(p.day), y: y(p[metric] as number), v: p[metric] as number, day: p.day, total: p.total_promo }));
 		const path = smoothPath(coords);
+		const promoCoords = promoPoints.map((p) => ({ x: x(p.day), y: y(p.moy_promo as number), v: p.moy_promo as number, day: p.day }));
+		const promoPath = promoCoords.length > 1 ? smoothPath(promoCoords) : "";
 		const ticks = [lo, lo + (hi - lo) / 2, hi].map((v) => ({ v: Math.round(v * 10) / 10, y: y(v) }));
-		return { coords, path, ticks, t0, t1 };
+		return { coords, path, promoCoords, promoPath, ticks, t0, t1 };
 	});
 
 	let current = $derived(points.length ? (points[points.length - 1][metric] as number) : null);
@@ -51,6 +56,11 @@
 	let best = $derived(points.length ? (isRank ? Math.min : Math.max)(...points.map((p) => p[metric] as number)) : null);
 	let worst = $derived(points.length ? (isRank ? Math.max : Math.min)(...points.map((p) => p[metric] as number)) : null);
 	let shown = $derived(hoverIndex !== null && layout ? layout.coords[hoverIndex] : null);
+	let promoNow = $derived(promoPoints.length ? (promoPoints[promoPoints.length - 1].moy_promo as number) : null);
+	let promoDelta = $derived(promoPoints.length > 1 ? (promoNow as number) - (promoPoints[0].moy_promo as number) : 0);
+	// Valeur de la promo au jour survolé (sinon la plus récente)
+	let promoShown = $derived(shown ? (promoPoints.find((p) => p.day === shown.day)?.moy_promo ?? null) : promoNow);
+	const fmt = (v: number) => String(Math.round(v * 100) / 100).replace(".", ",");
 
 	function formatDay(day: string) {
 		return new Date(day).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
@@ -97,7 +107,7 @@
 			viewBox="0 0 {W} {H}"
 			class="w-full h-auto touch-pan-y select-none"
 			role="img"
-			aria-label="Courbe d'évolution de la {metric === 'rang' ? 'position dans la promo' : 'moyenne générale'}"
+			aria-label="Courbe d'évolution de la {metric === 'rang' ? 'position dans la promo' : 'moyenne générale et de la moyenne de la promo'}"
 			onpointermove={onMove}
 			onpointerleave={() => (hoverIndex = null)}
 		>
@@ -106,6 +116,11 @@
 				<text x={PAD.left - 8} y={t.y + 5} text-anchor="end" class="fill-subtle" font-size="15">{t.v}</text>
 			{/each}
 
+			{#if layout.promoPath}
+				<path d={layout.promoPath} fill="none" stroke="currentColor" class="text-muted" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" stroke-linecap="round" />
+			{:else if layout.promoCoords.length === 1}
+				<circle cx={layout.promoCoords[0].x} cy={layout.promoCoords[0].y} r="3" fill="currentColor" class="text-muted" />
+			{/if}
 			<path d={layout.path} fill="none" stroke="#0891b2" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
 			{#each layout.coords as c, i}
 				<circle cx={c.x} cy={c.y} r={hoverIndex === i ? 5 : layout.coords.length > 40 ? 0 : 3} fill="#0891b2" stroke="var(--app-card)" stroke-width="1.5" />
@@ -120,6 +135,22 @@
 			{/if}
 		</svg>
 
+		{#if metric === "moyenne"}
+			<div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-muted">
+				<span class="flex items-center gap-1.5"><span class="w-4 h-0.5 rounded bg-cyan-600"></span>Votre moyenne</span>
+				{#if promoPoints.length}
+					<span class="flex items-center gap-1.5">
+						<svg width="16" height="2" aria-hidden="true"><line x1="0" y1="1" x2="16" y2="1" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3" /></svg>
+						Moyenne de la promo
+						{#if promoShown !== null}<strong class="text-fg font-semibold">{fmt(promoShown)}</strong>{/if}
+						{#if promoPoints.length > 1 && !shown}
+							<span class="text-subtle">({promoDelta > 0 ? "+" : ""}{fmt(promoDelta)} depuis le {formatDay(promoPoints[0].day)})</span>
+						{/if}
+					</span>
+				{/if}
+			</div>
+		{/if}
+
 		<div class="grid grid-cols-3 divide-x divide-app-border border-t border-app-border pt-3 text-center">
 			{#each [["Meilleur", best], ["Plus bas", worst], ["Relevés", points.length]] as [label, value]}
 				<div class="py-1">
@@ -131,6 +162,9 @@
 
 		{#if points.length < 2}
 			<p class="text-[11px] text-subtle">La courbe se dessinera au fil de vos prochaines connexions.</p>
+		{/if}
+		{#if metric === "moyenne" && !promoPoints.length}
+			<p class="text-[11px] text-subtle">L'évolution de la moyenne de la promo apparaîtra au fil des prochaines synchronisations.</p>
 		{/if}
 	{/if}
 </div>

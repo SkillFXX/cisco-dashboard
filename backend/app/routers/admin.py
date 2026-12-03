@@ -76,8 +76,8 @@ def delete_user(user_id: int, current_admin: User = Depends(require_admin), db: 
     if user.id == current_admin.id or is_admin_user(user):
         raise HTTPException(status_code=400, detail="Le compte administrateur ne peut pas être supprimé.")
 
-    from ..models import NotificationRule, NotificationLog, NotificationChannels, GradeSnapshot, PasswordResetToken
-    for model in (CompletedExternalTask, NotificationLog, NotificationRule, NotificationChannels, GradeSnapshot, PasswordResetToken):
+    from ..models import NotificationRule, NotificationLog, NotificationChannels, GradeSnapshot, PasswordResetToken, PublicProfile
+    for model in (CompletedExternalTask, NotificationLog, NotificationRule, NotificationChannels, GradeSnapshot, PasswordResetToken, PublicProfile):
         db.query(model).filter(model.user_id == user.id).delete(synchronize_session=False)
     uid = user.id
     db.delete(user)

@@ -47,6 +47,15 @@ def init_db():
                 print(f"Warning during DB column migration: {e}")
 
         with engine.connect() as conn:
+            try:
+                snap_cols = [r[1] for r in conn.execute(text("PRAGMA table_info(grade_snapshots);")).fetchall()]
+                if snap_cols and "moy_promo" not in snap_cols:
+                    conn.execute(text("ALTER TABLE grade_snapshots ADD COLUMN moy_promo FLOAT;"))
+                    conn.commit()
+            except Exception as e:
+                print(f"Warning during grade_snapshots migration: {e}")
+
+        with engine.connect() as conn:
             conn.execute(text("CREATE INDEX IF NOT EXISTS ix_personal_tasks_user_id ON personal_tasks (user_id)"))
             conn.commit()
 
