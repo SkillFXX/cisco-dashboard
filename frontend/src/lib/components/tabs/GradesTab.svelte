@@ -6,6 +6,7 @@
 	import Skeleton from "../Skeleton.svelte";
 	import EvaluationDetailModal from "../EvaluationDetailModal.svelte";
 	import GradeHistoryChart from "../GradeHistoryChart.svelte";
+	import PromoPosition from "../PromoPosition.svelte";
 	import Sparkline from "../Sparkline.svelte";
 	import AverageCard from "../AverageCard.svelte";
 	import GradesTable from "../GradesTable.svelte";
@@ -15,6 +16,7 @@
 	let history = $state<any[]>([]);
 	let historyMetric = $state<"moyenne" | "rang" | null>(null);
 	let historyOpen = $state(false);
+	let historyTab = $state<"evolution" | "promo">("evolution");
 
 	// Séries pour les mini-courbes (au moins 2 points pour tracer)
 	let moyenneSeries = $derived(history.filter((h) => h.moyenne != null).map((h) => h.moyenne as number));
@@ -22,6 +24,7 @@
 
 	function openHistory(metric: "moyenne" | "rang") {
 		historyMetric = metric;
+		historyTab = "evolution";
 		historyOpen = true;
 	}
 	let isLoading = $state(true);
@@ -486,15 +489,36 @@
 	{/if}
 </div>
 
-<!-- Évolution détaillée de la moyenne ou du rang -->
+<!-- Évolution détaillée de la moyenne ou du rang, et position dans la promo (mode public) -->
 <Modal
 	bind:open={historyOpen}
-	title={historyMetric === "rang" ? "Évolution du classement" : "Évolution de la moyenne générale et de la promo"}
-	description={historyMetric === "rang" ? "Un point par jour de connexion. Survolez la courbe pour voir chaque relevé." : "Un point par jour de connexion ; les pointillés montrent la moyenne de la promo. Survolez la courbe pour voir chaque relevé."}
+	title={historyMetric === "rang" ? "Classement" : "Moyenne générale"}
+	description={historyTab === "evolution"
+		? historyMetric === "rang"
+			? "Un point par jour de connexion. Survolez la courbe pour voir chaque relevé."
+			: "Un point par jour de connexion ; les pointillés montrent la moyenne de la promo. Survolez la courbe pour voir chaque relevé."
+		: "Où se situent les étudiants de votre promo qui ont activé le mode public."}
 	class="max-w-2xl"
 >
 	{#if historyMetric}
-		<GradeHistoryChart data={history} metric={historyMetric} />
+		<div class="space-y-4">
+			<div class="flex p-0.5 rounded-lg bg-app-surface border border-app-border w-fit" role="tablist" aria-label="Affichage">
+				{#each [["evolution", "Évolution"], ["promo", "Dans la promo"]] as [id, label]}
+					<button
+						type="button"
+						role="tab"
+						aria-selected={historyTab === id}
+						onclick={() => (historyTab = id as "evolution" | "promo")}
+						class="px-3 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors {historyTab === id ? 'bg-app-raised text-fg' : 'text-muted hover:text-fg'}"
+					>{label}</button>
+				{/each}
+			</div>
+			{#if historyTab === "evolution"}
+				<GradeHistoryChart data={history} metric={historyMetric} />
+			{:else}
+				<PromoPosition metric={historyMetric} promoAverage={gradesData?.stats?.moy_promo ?? null} />
+			{/if}
+		</div>
 	{/if}
 </Modal>
 

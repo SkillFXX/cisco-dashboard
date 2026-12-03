@@ -17,12 +17,6 @@ class PublicIn(BaseModel):
     display_name: Optional[str] = Field(default=None, max_length=svc.MAX_NAME)
 
 
-def _require_enabled(db: Session, user: User) -> None:
-    profile = db.get(PublicProfile, user.id)
-    if not profile or not profile.enabled:
-        raise HTTPException(status_code=403, detail="Activez le mode public pour voir les autres étudiants.")
-
-
 def _state(db: Session, user: User) -> dict:
     profile = db.get(PublicProfile, user.id)
     data = svc.cached_scodoc(user)
@@ -53,30 +47,15 @@ def update_me(payload: PublicIn, current_user: User = Depends(get_current_user),
     return _state(db, current_user)
 
 
-@router.get("/students")
-def list_students(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    _require_enabled(db, current_user)
+@router.get("/overview")
+def overview(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Moyennes, rangs et notes par evaluation des etudiants de la promo en mode public (reserve a ceux qui l'ont active)."""
+    profile = db.get(PublicProfile, current_user.id)
+    if not profile or not profile.enabled:
+        return {"enabled": False}
     my_data, entries = svc.peers(db, current_user)
     if my_data is None:
-        raise HTTPException(status_code=400, detail="Connectez d'abord ScoDoc.")
+        return {"enabled": True, "students": [], "evaluations": {}}
     students = [svc.summary(e, current_user.id) for e in entries]
     students.sort(key=lambda s: (s["rang"] is None, s["rang"] or 0, -(s["moyenne_generale"] or 0)))
-    return {
-        "promo": {
-            "formation": my_data.get("formation"),
-            "annee": my_data.get("annee_universitaire"),
-            "semestre": my_data.get("semestre_numero"),
-            "total": (my_data.get("stats") or {}).get("total_promo"),
-        },
-        "students": students,
-    }
-
-
-@router.get("/students/{user_id}")
-def student_grades(user_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    _require_enabled(db, current_user)
-    _, entries = svc.peers(db, current_user)
-    entry = next((e for e in entries if e["user"].id == user_id), None)
-    if not entry:
-        raise HTTPException(status_code=404, detail="Cet étudiant n'a pas activé le mode public ou n'est pas dans votre promo.")
-    return svc.grades_detail(entry)
+    return {"enabled": True, "students": students, "evaluations": svc.evaluation_notes(entries)}

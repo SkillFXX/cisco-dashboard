@@ -1,7 +1,8 @@
 <script lang="ts">
 	import Modal from "./Modal.svelte";
 	import { api } from "$lib/api";
-	import { formatDateFr } from "$lib/utils";
+	import { formatDateFr, cn } from "$lib/utils";
+	import { publicOverview } from "$lib/stores/publicOverview.svelte";
 	import { RefreshCw } from "lucide-svelte";
 
 	let {
@@ -18,6 +19,12 @@
 	let distData = $state<any>(null);
 	let error = $state("");
 	let hovered = $state<number | null>(null);
+
+	// Mode public : notes des autres étudiants de la promo (points sous le graphique, vue liste)
+	let view = $state<"chart" | "list">("chart");
+	let hoveredPeer = $state<number | null>(null);
+	let peers = $derived(publicOverview.notesFor(evaluation?.id));
+	let others = $derived(peers.filter((p) => !p.is_me));
 
 	function toNum(v: any): number | null {
 		if (v === null || v === undefined) return null;
@@ -48,14 +55,32 @@
 
 	// Géométrie du graphique
 	const W = 640;
-	const H = 230;
+	const PLOT_H = 178;
 	const PAD = { top: 28, right: 12, bottom: 24, left: 28 };
 	const plotW = W - PAD.left - PAD.right;
-	const plotH = H - PAD.top - PAD.bottom;
+	const plotH = PLOT_H;
+	const STRIP_ROWS = 3;
+	const STRIP_H = 16 + STRIP_ROWS * 11;
+	let stripH = $derived(peers.length ? STRIP_H : 0);
+	let H = $derived(PAD.top + plotH + stripH + PAD.bottom);
 	const slot = plotW / BINS;
 	const barW = slot * 0.78;
 	const xNote = (v: number) => PAD.left + (Math.min(Math.max(v, 0), 20) / 20) * plotW;
 	const yCount = (c: number) => PAD.top + plotH * (1 - c / maxCount);
+	// Un point par étudiant à l'abscisse exacte de sa note ; les points proches passent sur une rangée voisine
+	let dots = $derived.by(() => {
+		const rowsEnd: number[][] = Array.from({ length: STRIP_ROWS }, () => []);
+		return [...peers]
+			.sort((a, b) => a.note - b.note)
+			.map((p) => {
+				const x = xNote(p.note);
+				let row = rowsEnd.findIndex((xs) => xs.every((px) => Math.abs(px - x) > 9));
+				if (row < 0) row = STRIP_ROWS - 1;
+				rowsEnd[row].push(x);
+				return { ...p, x, y: PAD.top + plotH + 15 + row * 11 };
+			});
+	});
+	let hoveredDot = $derived(dots.find((d) => d.id === hoveredPeer) ?? null);
 	let yTicks = $derived(Array.from(new Set([0, Math.ceil(maxCount / 2), maxCount])));
 
 	$effect(() => {
@@ -65,7 +90,10 @@
 			distData = null;
 			error = "";
 			hovered = null;
+			hoveredPeer = null;
+			view = "chart";
 		}
+		if (open) void publicOverview.load();
 	});
 
 	async function load(ev: any) {
@@ -121,13 +149,31 @@
 				<p class="text-xs text-rose-400">{error}</p>
 			{:else if sorted.length > 0}
 				<div>
-					<div class="flex items-center justify-between h-5 text-xs mb-1">
-						<span class="font-semibold text-muted">Répartition des notes de la promotion</span>
-						{#if tip}
+					<div class="flex items-center justify-between gap-3 min-h-7 text-xs mb-1">
+						<span class="font-semibold text-muted">
+							{view === "list" ? "Notes des étudiants en mode public" : "Répartition des notes de la promotion"}
+						</span>
+						{#if view === "chart" && hoveredDot}
+							<span class="text-fg font-medium tabular-nums">{hoveredDot.name} · {fmt(hoveredDot.note)}</span>
+						{:else if view === "chart" && tip}
 							<span class="text-fg font-medium tabular-nums">{tip.from} – {tip.from + 1} : {tip.count} étudiant{tip.count > 1 ? "s" : ""}</span>
+						{/if}
+						{#if publicOverview.enabled}
+							<div class="flex p-0.5 rounded-lg bg-app-surface border border-app-border shrink-0" role="tablist" aria-label="Affichage">
+								{#each [["chart", "Graphique"], ["list", "Liste"]] as [id, label]}
+									<button
+										type="button"
+										role="tab"
+										aria-selected={view === id}
+										onclick={() => (view = id as "chart" | "list")}
+										class={cn("px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer transition-colors", view === id ? "bg-app-raised text-fg" : "text-muted hover:text-fg")}
+									>{label}</button>
+								{/each}
+							</div>
 						{/if}
 					</div>
 
+					{#if view === "chart"}
 					<svg viewBox="0 0 {W} {H}" class="w-full h-auto" role="img" aria-label="Nombre d'étudiants par note, par intervalle d'un point">
 						{#each yTicks as t}
 							<line x1={PAD.left} x2={W - PAD.right} y1={yCount(t)} y2={yCount(t)} stroke="currentColor" class="text-fg/10" />
@@ -167,10 +213,66 @@
 							/>
 						{/each}
 
+						{#if dots.length}
+							<line x1={PAD.left} x2={W - PAD.right} y1={PAD.top + plotH + 4} y2={PAD.top + plotH + 4} stroke="currentColor" class="text-fg/10" />
+							{#if hoveredDot}
+								<line x1={hoveredDot.x} x2={hoveredDot.x} y1={PAD.top} y2={PAD.top + plotH + stripH - 2} stroke="currentColor" class="text-fg/30" stroke-dasharray="3 3" />
+							{/if}
+							{#each dots as d (d.id)}
+								<circle
+									cx={d.x}
+									cy={d.y}
+									r={hoveredPeer === d.id ? 6 : 4.5}
+									class={d.is_me ? "fill-cyan-500" : "fill-fg/80"}
+									stroke="var(--app-card)"
+									stroke-width="1"
+									role="presentation"
+									onpointerenter={() => (hoveredPeer = d.id)}
+									onpointerleave={() => (hoveredPeer = null)}
+								/>
+							{/each}
+						{/if}
+
 						{#each [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20] as t}
 							<text x={xNote(t)} y={H - 6} text-anchor="middle" font-size="11" class="fill-subtle">{t}</text>
 						{/each}
 					</svg>
+
+					{#if dots.length}
+						<div class="flex items-center gap-4 text-[11px] text-muted mt-1">
+							<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cyan-500"></span>Vous</span>
+							<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-fg/80"></span>Étudiants en mode public ({others.length})</span>
+						</div>
+					{/if}
+					{:else}
+						<!-- Vue liste : notes précises des étudiants en mode public -->
+						{#if peers.length}
+							<ul class="divide-y divide-app-border rounded-lg border border-app-border">
+								{#each peers as p, i (p.id)}
+									<li class={cn("flex items-center gap-3 px-3 py-2 text-sm", p.is_me && "bg-cyan-600/10")}>
+										<span class="w-7 text-xs text-subtle tabular-nums">#{i + 1}</span>
+										<span class="flex-1 min-w-0 truncate text-fg {p.is_me ? 'font-semibold' : ''}">{p.name}{p.is_me ? " (vous)" : ""}</span>
+										{#if stats.moy !== null}
+											<span class="text-xs tabular-nums {p.note >= stats.moy ? 'text-emerald-400' : 'text-rose-400'}">{p.note >= stats.moy ? "+" : ""}{fmt(p.note - stats.moy)}</span>
+										{/if}
+										<span class="w-14 text-right font-bold text-fg tabular-nums">{fmt(p.note)}</span>
+									</li>
+								{/each}
+							</ul>
+							<p class="text-[11px] text-subtle mt-1.5">Écart à la moyenne de la promo ({fmt(stats.moy)}). Seuls les étudiants en mode public sont listés.</p>
+						{:else}
+							<p class="text-xs text-muted border border-dashed border-app-border rounded-lg p-4 text-center">Personne en mode public n'a de note pour cette évaluation.</p>
+						{/if}
+					{/if}
+
+					{#if publicOverview.loaded && !publicOverview.enabled}
+						<p class="text-[11px] text-subtle mt-1.5">
+							Voir où se situent les autres étudiants ?
+							<button type="button" onclick={() => { open = false; window.dispatchEvent(new CustomEvent("cisco:goto", { detail: "settings" })); }} class="text-cyan-400 hover:underline cursor-pointer">Activer le mode public</button>
+						</p>
+					{:else if publicOverview.enabled && view === "chart" && !others.length}
+						<p class="text-[11px] text-subtle mt-1.5">Aucun autre étudiant en mode public n'a de note pour cette évaluation.</p>
+					{/if}
 
 					{#if distData?.estimated}
 						<p class="text-[11px] text-muted mt-1">

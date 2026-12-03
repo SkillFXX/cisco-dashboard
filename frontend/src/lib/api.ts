@@ -295,12 +295,9 @@ export const api = {
 		});
 	},
 
-	async getPublicStudents() {
-		return await request<any>("/public/students");
-	},
-
-	async getPublicStudent(id: number) {
-		return await request<any>(`/public/students/${id}`);
+	/** Moyennes, rangs et notes par evaluation des etudiants de la promo en mode public ({ enabled: false } si desactive). */
+	async getPublicOverview() {
+		return await request<any>("/public/overview");
 	},
 
 	// Assistant IA (Gemini)

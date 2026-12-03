@@ -1,3 +1,4 @@
+import { publicOverview } from "./publicOverview.svelte";
 import { api } from "../api";
 
 export interface UserProfile {
@@ -96,6 +97,7 @@ class AuthStore {
 
 	logout() {
 		api.logout();
+		publicOverview.clear();
 		this.token = null;
 		this.user = null;
 	}

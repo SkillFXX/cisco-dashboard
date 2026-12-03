@@ -15,7 +15,7 @@
 ## Fonctionnalités
 
 - **Notes (ScoDoc)** : moyenne générale, rang, moyennes par UE et par ressource/SAÉ, détail de chaque évaluation avec répartition de la promo, courbe d'évolution de la moyenne et du rang.
-- **Mode public (facultatif)** : chaque étudiant choisit de partager ses notes, ses moyennes et son rang avec les autres étudiants de sa promo (même ScoDoc, formation, année et semestre) qui ont fait de même ; c'est réciproque, désactivable à tout moment, et les absences, l'e-mail, la photo et les identifiants ne sont jamais partagés. La courbe d'évolution affiche aussi la moyenne de la promo.
+- **Mode public (facultatif)** : chaque étudiant choisit de partager ses notes, ses moyennes et son rang avec les autres étudiants de sa promo (même ScoDoc, formation, année et semestre) qui ont fait de même ; activé dans les Paramètres, il ajoute sur les graphiques des notes, de la moyenne et du rang un point par étudiant, avec une vue liste pour les valeurs précises. C'est réciproque, désactivable à tout moment, et les absences, l'e-mail, la photo et les identifiants ne sont jamais partagés. La courbe d'évolution affiche aussi la moyenne de la promo.
 - **Absences** : justifiées / injustifiées, créneaux et motifs.
 - **Emploi du temps (lien iCal `.ics` fourni par votre université)** : vues jour, semaine et mois, cours en cours, salle, enseignant, groupe, navigation sur toute l'année universitaire.
 - **Devoirs** : DS, DM, TP, to-do, avec échéances, archivage et ajout direct depuis un cours.

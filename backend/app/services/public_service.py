@@ -94,29 +94,16 @@ def summary(entry: Dict[str, Any], me_id: int) -> Dict[str, Any]:
     }
 
 
-def grades_detail(entry: Dict[str, Any]) -> Dict[str, Any]:
-    """Notes et moyennes uniquement."""
-    data = entry["data"]
-    st = data.get("stats") or {}
-    return {
-        "id": entry["user"].id,
-        "name": display_name(entry),
-        "stats": {k: st.get(k) for k in ("moyenne_generale", "rang", "total_promo", "moy_promo", "min_promo", "max_promo")},
-        "ues": [
-            {k: ue.get(k) for k in ("code", "titre", "moyenne", "rang", "total_promo", "moy_promo")}
-            for ue in data.get("ues", [])
-        ],
-        "matieres": [
-            {
-                "code": m.get("code"),
-                "titre": m.get("titre"),
-                "moyenne": m.get("moyenne"),
-                "evaluations": [
-                    {k: e.get(k) for k in ("id", "description", "note", "coefficient", "date", "moy_promo")}
-                    for e in m.get("evaluations", [])
-                    if e.get("note") is not None
-                ],
-            }
-            for m in data.get("matieres", [])
-        ],
-    }
+def evaluation_notes(entries: List[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+    """Notes par evaluation (id ScoDoc, identique pour toute la promo) : seulement l'identifiant etudiant et la note."""
+    out: Dict[str, List[Dict[str, Any]]] = {}
+    for entry in entries:
+        seen = set()
+        for m in entry["data"].get("matieres", []):
+            for e in m.get("evaluations", []):
+                eid, note = e.get("id"), e.get("note")
+                if eid is None or note is None or eid in seen:
+                    continue
+                seen.add(eid)
+                out.setdefault(str(eid), []).append({"id": entry["user"].id, "note": note})
+    return out

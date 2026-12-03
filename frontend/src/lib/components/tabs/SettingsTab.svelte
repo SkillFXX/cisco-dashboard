@@ -4,6 +4,7 @@
 	import Skeleton from "../Skeleton.svelte";
 	import Button from "../Button.svelte";
 	import ThemeToggle from "../ThemeToggle.svelte";
+	import PublicModeCard from "../PublicModeCard.svelte";
 	import { api } from "$lib/api";
 	import { auth } from "$lib/stores/auth.svelte";
 	import {
@@ -970,5 +971,8 @@
 				{/if}
 			</Card>
 		</section>
+
+		<!-- Mode public -->
+		<PublicModeCard />
 	{/if}
 </div>
