@@ -315,7 +315,9 @@ def fetch_evaluation_distribution(
             logger.debug(f"Distribution API ScoDoc indisponible pour eval {evaluation_id}: {e}")
 
     # 2. Si non fournie par l'API, generation d'une distribution statistique fidele
-    if not distribution and (moy_promo is not None or min_promo is not None or max_promo is not None):
+    # Pas d'estimation pour une evaluation a valeurs negatives (bonus / malus) : la repartition 0-20 n'aurait pas de sens
+    has_negative = any(v is not None and v < 0 for v in (min_promo, moy_promo, max_promo))
+    if not distribution and not has_negative and (moy_promo is not None or min_promo is not None or max_promo is not None):
         estimated = True
         import random
         m = moy_promo if moy_promo is not None else 12.0

@@ -53,6 +53,8 @@
 		return counts;
 	});
 	let maxCount = $derived(Math.max(1, ...bins));
+	// Une évaluation à notes négatives (bonus / malus) ne se représente pas sur une échelle de 0 à 20
+	let hasNegative = $derived(sorted.some((n) => n < 0) || [stats.min, stats.moy].some((v) => v !== null && v < 0));
 	let userBin = $derived(userNote === null ? null : Math.min(BINS - 1, Math.max(0, Math.floor(userNote))));
 
 	// Géométrie du graphique
@@ -151,6 +153,10 @@
 				</div>
 			{:else if error && sorted.length === 0}
 				<p class="text-xs text-rose-400">{error}</p>
+			{:else if hasNegative}
+				<p class="text-xs text-muted border border-dashed border-app-border rounded-lg p-4 text-center">
+					Cette évaluation comporte des valeurs négatives (bonus / malus) : la répartition sur 20 n'est pas affichée.
+				</p>
 			{:else if sorted.length > 0}
 				<div>
 					<div class="flex items-center justify-between gap-3 min-h-7 text-xs mb-1">

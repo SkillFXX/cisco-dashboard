@@ -58,7 +58,8 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 		try {
 			const errData = await res.json();
 			if (errData.detail) {
-				errMsg = typeof errData.detail === "string" ? errData.detail : JSON.stringify(errData.detail);
+				// Erreurs de validation (liste) : message lisible plutot que le JSON brut
+				errMsg = typeof errData.detail === "string" ? errData.detail : Array.isArray(errData.detail) ? "Requête invalide : une valeur envoyée au serveur est refusée." : JSON.stringify(errData.detail);
 			}
 		} catch {
 			// ignore

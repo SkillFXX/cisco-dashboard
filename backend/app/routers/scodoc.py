@@ -82,9 +82,9 @@ def get_absences(
 @router.get("/evaluation/{evaluation_id}/distribution")
 def get_evaluation_distribution(
     evaluation_id: int,
-    min_promo: Optional[float] = Query(None, ge=0, le=20),
-    moy_promo: Optional[float] = Query(None, ge=0, le=20),
-    max_promo: Optional[float] = Query(None, ge=0, le=20),
+    min_promo: Optional[float] = Query(None, ge=-20, le=20),  # negatif possible : bonus / malus
+    moy_promo: Optional[float] = Query(None, ge=-20, le=20),  # negatif possible : bonus / malus
+    max_promo: Optional[float] = Query(None, ge=-20, le=20),  # negatif possible : bonus / malus
     total_promo: Optional[int] = Query(None, ge=1, le=1000),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
