@@ -1,31 +1,12 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import Card from "../Card.svelte";
 	import Skeleton from "../Skeleton.svelte";
-	import Button from "../Button.svelte";
-	import ThemeToggle from "../ThemeToggle.svelte";
+	import Modal from "../Modal.svelte";
 	import PublicModeCard from "../PublicModeCard.svelte";
+	import { theme, type ThemeMode } from "$lib/stores/theme.svelte";
 	import { api } from "$lib/api";
 	import { auth } from "$lib/stores/auth.svelte";
-	import {
-		Settings,
-		User,
-		Mail,
-		KeyRound,
-		Link2,
-		Check,
-		AlertCircle,
-		FileText,
-		BookOpen,
-		Calendar,
-		ShieldCheck,
-		Sparkles,
-		Palette,
-		Bell,
-		Webhook,
-		ChevronDown,
-		RefreshCw
-	} from "lucide-svelte";
+	import { FileText, BookOpen, Calendar, Palette, Webhook, Sparkles, Users, User, ChevronRight, Check, AlertCircle, LogOut } from "lucide-svelte";
 
 	// Profile state
 	let email = $state(auth.user?.email || "");
@@ -161,6 +142,21 @@
 		}
 	}
 
+	// Feuille ouverte (un seul réglage à la fois)
+	type Sheet = "scodoc" | "moodle" | "ical" | "theme" | "discord" | "ai" | "public" | "account";
+	let sheet = $state<Sheet | null>(null);
+	let publicEnabled = $state(false);
+	const SHEET_TITLES: Record<Sheet, string> = {
+		scodoc: "ScoDoc",
+		moodle: "Moodle",
+		ical: "Emploi du temps",
+		theme: "Apparence",
+		discord: "Notifications Discord",
+		ai: "Assistant IA",
+		public: "Mode public",
+		account: "Compte"
+	};
+
 	let isLoading = $state(true);
 	let isSavingServices = $state(false);
 	let servicesSuccessMsg = $state("");
@@ -198,6 +194,7 @@
 				email = auth.user.email || "";
 			}
 			api.getAiStatus().then(applyAiStatus).catch(() => {});
+			api.getPublicMe().then((m) => (publicEnabled = m.enabled)).catch(() => {});
 			api.getNotifications()
 				.then((n) => {
 					webhook_configured = n.webhook_configured;
@@ -348,612 +345,200 @@
 	onMount(() => {
 		loadSettings();
 	});
+
+	const inputClass = "w-full rounded-xl border border-app-border bg-app-surface px-4 py-3 text-base text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none";
+	const primaryClass = "w-full rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-60 text-white font-semibold py-3 cursor-pointer transition-colors";
 </script>
 
-{#snippet feedback(service: string, lastError: string)}
+{#snippet field(id: string, label: string)}
+	<label for={id} class="block text-sm font-medium text-fg mb-1.5">{label}</label>
+{/snippet}
+
+{#snippet status(service: string, lastError: string)}
 	{#if testFeedback && testFeedback.service === service}
-		<div class="p-3 rounded-lg text-xs font-medium flex items-center gap-2 {testFeedback.success ? 'bg-emerald-600/20 text-emerald-300' : 'bg-red-600/20 text-red-300'}">
-			{#if testFeedback.success}
-				<Check class="w-4 h-4 shrink-0" />
-			{:else}
-				<AlertCircle class="w-4 h-4 shrink-0" />
-			{/if}
+		<p class="flex items-start gap-2 rounded-xl p-3 text-sm {testFeedback.success ? 'bg-emerald-600/15 text-emerald-400' : 'bg-red-600/15 text-red-400'}" role="status">
+			{#if testFeedback.success}<Check class="w-4 h-4 shrink-0 mt-0.5" />{:else}<AlertCircle class="w-4 h-4 shrink-0 mt-0.5" />{/if}
 			<span>{testFeedback.message}</span>
-		</div>
+		</p>
 	{:else if lastError}
-		<div class="p-3 rounded-lg bg-red-600/20 text-red-300 text-xs font-medium flex items-center gap-2">
-			<AlertCircle class="w-4 h-4 shrink-0" />
-			<span>{lastError}</span>
-		</div>
+		<p class="flex items-start gap-2 rounded-xl bg-red-600/15 p-3 text-sm text-red-400"><AlertCircle class="w-4 h-4 shrink-0 mt-0.5" /><span>{lastError}</span></p>
 	{/if}
 {/snippet}
 
-<div class="max-w-3xl min-w-0 space-y-8 pb-10">
-	<header class="flex items-end justify-between gap-3">
-		<h1 class="hidden md:block text-3xl font-bold tracking-tight text-fg">Paramètres</h1>
-		<button
-			type="button"
-			onclick={() => (auth.isOnboardingOpen = true)}
-			class="flex items-center gap-1.5 text-[13px] font-medium text-cyan-400 cursor-pointer ml-auto"
-		>
-			<Sparkles class="w-4 h-4" />
-			<span>Relancer l'assistant de configuration</span>
-		</button>
-	</header>
+{#snippet row(Icon: any, label: string, value: string, tone: string, onclick: () => void)}
+	<button type="button" {onclick} class="w-full flex items-center gap-3.5 py-3.5 text-left cursor-pointer">
+		<Icon class="w-5 h-5 text-muted shrink-0" />
+		<span class="flex-1 min-w-0 font-medium text-fg">{label}</span>
+		<span class="text-sm truncate max-w-[45%] {tone}">{value}</span>
+		<ChevronRight class="w-[18px] h-[18px] text-subtle shrink-0" />
+	</button>
+{/snippet}
+
+<div class="max-w-2xl min-w-0 space-y-7 pb-10">
+	<h1 class="hidden md:block text-3xl font-bold tracking-tight text-fg">Paramètres</h1>
 
 	{#if isLoading}
-		<div class="space-y-6">
-			{#each Array(4) as _}
-				<Card class="space-y-4 p-5">
-					<div class="flex items-center justify-between border-b border-app-border pb-3">
-						<div class="flex items-center gap-2.5">
-							<Skeleton class="w-8 h-8 rounded-lg" />
-							<div class="space-y-1">
-								<Skeleton class="h-4 w-36" />
-								<Skeleton class="h-3 w-48" />
-							</div>
-						</div>
-						<Skeleton class="h-5 w-20 rounded-full" />
-					</div>
-					<div class="space-y-3 pt-1">
-						<Skeleton class="h-9 w-full rounded-lg" />
-						<Skeleton class="h-9 w-full rounded-lg" />
-					</div>
-				</Card>
-			{/each}
-		</div>
+		<div class="space-y-3">{#each Array(3) as _}<Skeleton class="h-40 w-full rounded-2xl" />{/each}</div>
 	{:else}
-		<!-- Section 2 : Services -->
-		<section class="space-y-4">
+		{@const toneOf = (label: string) => (label === "Connecté" ? "text-emerald-400" : label === "Erreur" ? "text-red-400" : label === "À vérifier" ? "text-amber-400" : "text-subtle")}
+		<section class="space-y-2">
 			<h2 class="text-[13px] font-semibold text-muted">Connexions</h2>
-
-			<form onsubmit={saveServices} class="space-y-5">
-				{#if servicesSuccessMsg}
-					<div class="p-3.5 rounded-lg bg-emerald-600/20 text-emerald-300 text-xs font-medium flex items-center gap-2">
-						<Check class="w-4 h-4 shrink-0" />
-						<span>{servicesSuccessMsg}</span>
-					</div>
-				{/if}
-
-				{#if servicesErrorMsg}
-					<div class="p-3.5 rounded-lg bg-red-600/20 text-red-300 text-xs font-medium flex items-center gap-2">
-						<AlertCircle class="w-4 h-4 shrink-0" />
-						<span>{servicesErrorMsg}</span>
-					</div>
-				{/if}
-
-				<!-- Carte ScoDoc -->
-				<Card class="space-y-4 p-5" id="service-scodoc">
-					<button
-						type="button"
-						onclick={() => toggleService("scodoc")}
-						aria-expanded={isOpen("scodoc")}
-						class="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
-					>
-						<div class="flex items-center gap-2.5">
-							<div class="w-8 h-8 rounded-lg bg-emerald-600/20 text-emerald-400 flex items-center justify-center shrink-0">
-								<FileText class="w-4 h-4" />
-							</div>
-							<div>
-								<h3 class="font-bold text-fg text-sm">ScoDoc</h3>
-								<p class="text-xs text-muted">Notes, moyennes & absences</p>
-							</div>
-						</div>
-						<div class="flex items-center gap-2 shrink-0">
-							<span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {statusOf(scodoc_verified, scodoc_configured, scodoc_last_error).cls}">
-								{statusOf(scodoc_verified, scodoc_configured, scodoc_last_error).label}
-							</span>
-							<ChevronDown class="w-4 h-4 text-subtle transition-transform {isOpen("scodoc") ? 'rotate-180' : ''}" />
-						</div>
-					</button>
-
-					{#if isOpen("scodoc")}
-					<div class="space-y-4 pt-4 border-t border-app-border">
-					<p class="text-[11px] leading-relaxed text-subtle">Utilisez les mêmes identifiants que pour votre ENT (compte CAS de l'université). Ils sont chiffrés sur le serveur et servent uniquement à récupérer vos notes.</p>
-
-					{@render feedback("scodoc", scodoc_last_error)}
-
-					<div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-						<div>
-							<label for="scodoc-url" class="block text-xs font-medium text-muted mb-1">URL de ScoDoc</label>
-							<input
-								id="scodoc-url"
-								type="text"
-								bind:value={scodoc_url}
-								placeholder="https://scodoc.votre-iut.fr"
-								class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-							/>
-						</div>
-						<div>
-							<label for="scodoc-user" class="block text-xs font-medium text-muted mb-1">Identifiant CAS</label>
-							<input
-								id="scodoc-user"
-								type="text"
-								bind:value={scodoc_username}
-								placeholder="prenom.nom"
-								class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-							/>
-						</div>
-						<div>
-							<label for="scodoc-pwd" class="block text-xs font-medium text-muted mb-1">Mot de passe CAS</label>
-							<input
-								id="scodoc-pwd"
-								type="password"
-								bind:value={scodoc_password}
-								placeholder={scodoc_configured ? "Enregistré — laisser vide pour le conserver" : "••••••••••••"}
-								class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-							/>
-						</div>
-					</div>
-
-						<div class="flex justify-end">
-				<button
-					type="button"
-					onclick={() => testConnection("scodoc")}
-					disabled={testingService === "scodoc" || !scodoc_username}
-					title="Teste la connexion et l'enregistre si elle fonctionne"
-					class="px-2.5 py-1 rounded-lg bg-app-raised hover:bg-app-raised2 text-xs font-medium text-fg transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
-				>
-					{#if testingService === "scodoc"}
-						<RefreshCw class="w-3 h-3 animate-spin" />
-						<span>Vérification...</span>
-					{:else}
-						<span>Vérifier & enregistrer</span>
-					{/if}
-				</button>
-						</div>
-					</div>
-					{/if}
-				</Card>
-
-				<!-- Carte Moodle -->
-				<Card class="space-y-4 p-5" id="service-moodle">
-					<button
-						type="button"
-						onclick={() => toggleService("moodle")}
-						aria-expanded={isOpen("moodle")}
-						class="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
-					>
-						<div class="flex items-center gap-2.5">
-							<div class="w-8 h-8 rounded-lg bg-amber-600/20 text-amber-400 flex items-center justify-center shrink-0">
-								<BookOpen class="w-4 h-4" />
-							</div>
-							<div>
-								<h3 class="font-bold text-fg text-sm">Moodle</h3>
-								<p class="text-xs text-muted">Devoirs et cours en ligne</p>
-							</div>
-						</div>
-						<div class="flex items-center gap-2 shrink-0">
-							<span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {statusOf(moodle_verified, moodle_configured, moodle_last_error).cls}">
-								{statusOf(moodle_verified, moodle_configured, moodle_last_error).label}
-							</span>
-							<ChevronDown class="w-4 h-4 text-subtle transition-transform {isOpen("moodle") ? 'rotate-180' : ''}" />
-						</div>
-					</button>
-
-					{#if isOpen("moodle")}
-					<div class="space-y-4 pt-4 border-t border-app-border">
-					<p class="text-[11px] leading-relaxed text-subtle">Identifiant et mot de passe de votre compte Moodle. Le jeton personnel est une alternative facultative, à utiliser si la connexion par mot de passe ne fonctionne pas.</p>
-
-					{@render feedback("moodle", moodle_last_error)}
-
-					<div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-						<div>
-							<label for="moodle-url" class="block text-xs font-medium text-muted mb-1">URL de Moodle</label>
-							<input
-								id="moodle-url"
-								type="text"
-								bind:value={moodle_url}
-								placeholder="https://moodle.votre-iut.fr"
-								class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-							/>
-						</div>
-						<div>
-							<label for="moodle-user" class="block text-xs font-medium text-muted mb-1">Identifiant Moodle</label>
-							<input
-								id="moodle-user"
-								type="text"
-								bind:value={moodle_username}
-								placeholder="prenom.nom"
-								class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-							/>
-						</div>
-						<div>
-							<label for="moodle-pwd" class="block text-xs font-medium text-muted mb-1">Mot de passe Moodle</label>
-							<input
-								id="moodle-pwd"
-								type="password"
-								bind:value={moodle_password}
-								placeholder={moodle_configured ? "Enregistré — laisser vide pour le conserver" : "••••••••••••"}
-								class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-							/>
-						</div>
-					</div>
-
-					<details class="group">
-						<summary class="text-xs font-medium text-muted hover:text-fg cursor-pointer select-none">
-							Avancé : utiliser un jeton personnel
-						</summary>
-						<div class="pt-2 space-y-1">
-							<input
-								id="moodle-token"
-								type="text"
-								bind:value={moodle_token}
-								aria-label="Jeton personnel Moodle"
-								placeholder="Ex: 8f9b4c2e1a3d5e7f9a0b1c2d3e4f5a6b"
-								class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-							/>
-							<p class="text-[11px] text-subtle">Sur Moodle : Préférences › Clés de sécurité › « Moodle mobile web service ».</p>
-						</div>
-					</details>
-
-						<div class="flex justify-end">
-				<button
-					type="button"
-					onclick={() => testConnection("moodle")}
-					disabled={testingService === "moodle" || (!moodle_username && !moodle_token)}
-					title="Teste la connexion et l'enregistre si elle fonctionne"
-					class="px-2.5 py-1 rounded-lg bg-app-raised hover:bg-app-raised2 text-xs font-medium text-fg transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
-				>
-					{#if testingService === "moodle"}
-						<RefreshCw class="w-3 h-3 animate-spin" />
-						<span>Vérification...</span>
-					{:else}
-						<span>Vérifier & enregistrer</span>
-					{/if}
-				</button>
-						</div>
-					</div>
-					{/if}
-				</Card>
-
-				<!-- Carte Emploi du temps -->
-				<Card class="space-y-4 p-5" id="service-ical">
-					<button
-						type="button"
-						onclick={() => toggleService("ical")}
-						aria-expanded={isOpen("ical")}
-						class="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
-					>
-						<div class="flex items-center gap-2.5">
-							<div class="w-8 h-8 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center shrink-0">
-								<Calendar class="w-4 h-4" />
-							</div>
-							<div>
-								<h3 class="font-bold text-fg text-sm">Emploi du temps</h3>
-								<p class="text-xs text-muted">Planning des cours et évaluations</p>
-							</div>
-						</div>
-						<div class="flex items-center gap-2 shrink-0">
-							<span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {statusOf(ical_verified, ical_configured, ical_last_error).cls}">
-								{statusOf(ical_verified, ical_configured, ical_last_error).label}
-							</span>
-							<ChevronDown class="w-4 h-4 text-subtle transition-transform {isOpen("ical") ? 'rotate-180' : ''}" />
-						</div>
-					</button>
-
-					{#if isOpen("ical")}
-					<div class="space-y-4 pt-4 border-t border-app-border">
-					<p class="text-[11px] leading-relaxed text-subtle">Sur le site où vous consultez votre emploi du temps (celui de votre université ou IUT), cherchez une option d'export ou d'abonnement « iCal » / « .ics », puis collez le lien obtenu ici.</p>
-
-					{@render feedback("ical", ical_last_error)}
-
-					<div>
-						<label for="ical-url" class="block text-xs font-medium text-muted mb-1">Lien iCal (.ics)</label>
-						<div class="flex items-center gap-2">
-							<Link2 class="w-4 h-4 text-subtle shrink-0" />
-							<input
-								id="ical-url"
-								type="url"
-								bind:value={ical_url}
-								placeholder="https://.../export.ics"
-								class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-							/>
-						</div>
-					</div>
-
-						<div class="flex justify-end">
-				<button
-					type="button"
-					onclick={() => testConnection("ical")}
-					disabled={testingService === "ical" || !ical_url}
-					title="Teste la connexion et l'enregistre si elle fonctionne"
-					class="px-2.5 py-1 rounded-lg bg-app-raised hover:bg-app-raised2 text-xs font-medium text-fg transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
-				>
-					{#if testingService === "ical"}
-						<RefreshCw class="w-3 h-3 animate-spin" />
-						<span>Vérification...</span>
-					{:else}
-						<span>Vérifier & enregistrer</span>
-					{/if}
-				</button>
-						</div>
-					</div>
-					{/if}
-				</Card>
-
-				<div class="flex justify-end gap-3 pt-2">
-					<Button variant="cisco" type="submit" size="lg" disabled={isSavingServices}>
-						{isSavingServices ? "Enregistrement..." : "Enregistrer les services"}
-					</Button>
-				</div>
-			</form>
-		</section>
-
-		<!-- Apparence -->
-		<section class="space-y-3">
-			<h2 class="text-[13px] font-semibold text-muted">Apparence</h2>
-			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-				<p class="text-xs text-muted">Thème de l'interface. « Automatique » suit le réglage de votre appareil.</p>
-				<ThemeToggle />
+			<div class="rounded-2xl border border-app-border bg-app-card px-4 divide-y divide-app-border">
+				{@render row(FileText, "ScoDoc", serviceStatuses[0].label, toneOf(serviceStatuses[0].label), () => (sheet = "scodoc"))}
+				{@render row(BookOpen, "Moodle", serviceStatuses[1].label, toneOf(serviceStatuses[1].label), () => (sheet = "moodle"))}
+				{@render row(Calendar, "Emploi du temps", serviceStatuses[2].label, toneOf(serviceStatuses[2].label), () => (sheet = "ical"))}
 			</div>
 		</section>
 
-		<!-- Mode public -->
-		<PublicModeCard />
-		<!-- Notifications : webhook Discord -->
-		<section class="space-y-4">
-			<h2 class="text-[13px] font-semibold text-muted">Notifications</h2>
-
-			<Card class="space-y-4 p-5" id="service-discord">
-				<button
-					type="button"
-					onclick={() => toggleService("discord")}
-					aria-expanded={isOpen("discord")}
-					class="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
-				>
-					<div class="flex items-center gap-2.5">
-						<div class="w-8 h-8 rounded-lg bg-indigo-600/20 text-indigo-400 flex items-center justify-center shrink-0">
-							<Webhook class="w-4 h-4" />
-						</div>
-						<div>
-							<h3 class="font-bold text-fg text-sm">Webhook Discord</h3>
-							<p class="text-xs text-muted">Recevoir les notifications dans un salon Discord</p>
-						</div>
-					</div>
-					<div class="flex items-center gap-2 shrink-0">
-						<span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {webhook_configured ? 'bg-emerald-600/15 text-emerald-400' : 'bg-app-raised text-muted'}">
-							{webhook_configured ? "Configuré" : "Non configuré"}
-						</span>
-						<ChevronDown class="w-4 h-4 text-subtle transition-transform {isOpen('discord') ? 'rotate-180' : ''}" />
-					</div>
-				</button>
-
-				{#if isOpen("discord")}
-					<div class="space-y-4 pt-4 border-t border-app-border">
-						<p class="text-[11px] leading-relaxed text-subtle">
-							Dans Discord : Paramètres du salon › Intégrations › Webhooks › Nouveau webhook › Copier l'URL. Les notifications se créent ensuite dans l'onglet Notifications.
-						</p>
-
-						{#if webhookFeedback}
-							<div class="p-3 rounded-lg text-xs font-medium flex items-center gap-2 {webhookFeedback.success ? 'bg-emerald-600/20 text-emerald-300' : 'bg-red-600/20 text-red-300'}">
-								{#if webhookFeedback.success}<Check class="w-4 h-4 shrink-0" />{:else}<AlertCircle class="w-4 h-4 shrink-0" />{/if}
-								<span>{webhookFeedback.message}</span>
-							</div>
-						{/if}
-
-						<div>
-							<label for="webhook-url" class="block text-xs font-medium text-muted mb-1">URL du webhook</label>
-							<input
-								id="webhook-url"
-								type="url"
-								bind:value={webhook_url}
-								placeholder={webhook_configured ? `Actuel : ${webhook_masked} — coller une nouvelle URL pour la remplacer` : "https://discord.com/api/webhooks/…"}
-								class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-							/>
-						</div>
-
-						<div class="flex justify-end gap-2">
-							{#if webhook_configured}
-								{#if auth.user?.is_admin}
-									<button type="button" onclick={testWebhook} class="px-2.5 py-1 rounded-lg bg-app-raised hover:bg-app-raised2 text-xs font-medium text-fg cursor-pointer">Tester</button>
-								{/if}
-								<button type="button" onclick={() => saveWebhook(true)} class="px-2.5 py-1 rounded-lg text-xs font-medium text-muted hover:text-fg cursor-pointer">Supprimer</button>
-							{/if}
-							<button
-								type="button"
-								onclick={() => saveWebhook()}
-								disabled={isSavingWebhook || !webhook_url.trim()}
-								class="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
-							>
-								{isSavingWebhook ? "Enregistrement..." : "Enregistrer"}
-							</button>
-						</div>
-					</div>
-				{/if}
-			</Card>
+		<section class="space-y-2">
+			<h2 class="text-[13px] font-semibold text-muted">Application</h2>
+			<div class="rounded-2xl border border-app-border bg-app-card px-4 divide-y divide-app-border">
+				{@render row(Palette, "Apparence", theme.mode === "auto" ? "Automatique" : theme.mode === "light" ? "Clair" : "Sombre", "text-muted", () => (sheet = "theme"))}
+				{@render row(Users, "Mode public", publicEnabled ? "Activé" : "Désactivé", publicEnabled ? "text-emerald-400" : "text-subtle", () => (sheet = "public"))}
+				{@render row(Webhook, "Notifications Discord", webhook_configured ? "Connecté" : "Non configuré", webhook_configured ? "text-emerald-400" : "text-subtle", () => (sheet = "discord"))}
+				{@render row(Sparkles, "Assistant IA", ai_verified ? "Actif" : ai_configured ? "Erreur" : "Non configuré", ai_verified ? "text-emerald-400" : ai_configured ? "text-red-400" : "text-subtle", () => (sheet = "ai"))}
+			</div>
 		</section>
 
-		<!-- Assistant IA -->
-		<section class="space-y-4">
-			<h2 class="text-[13px] font-semibold text-muted">Assistant IA</h2>
-
-			<Card class="space-y-4 p-5" id="service-ai">
-				<button
-					type="button"
-					onclick={() => toggleService("ai")}
-					aria-expanded={isOpen("ai")}
-					class="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
-				>
-					<div class="flex items-center gap-2.5">
-						<div class="w-8 h-8 rounded-lg bg-violet-600/20 text-violet-400 flex items-center justify-center shrink-0">
-							<Sparkles class="w-4 h-4" />
-						</div>
-						<div>
-							<h3 class="font-bold text-fg text-sm">Gemini</h3>
-							<p class="text-xs text-muted">Poser des questions sur vos cours, devoirs, notes et absences, et faire ajouter des devoirs</p>
-						</div>
-					</div>
-					<div class="flex items-center gap-2 shrink-0">
-						<span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {ai_verified ? 'bg-emerald-600/15 text-emerald-400' : ai_configured ? 'bg-red-600/15 text-red-400' : 'bg-app-raised text-muted'}">
-							{ai_verified ? "Actif" : ai_configured ? "Erreur" : "Non configuré"}
-						</span>
-						<ChevronDown class="w-4 h-4 text-subtle transition-transform {isOpen('ai') ? 'rotate-180' : ''}" />
-					</div>
-				</button>
-
-				{#if isOpen("ai")}
-					<div class="space-y-4 pt-4 border-t border-app-border">
-						<p class="text-[11px] leading-relaxed text-subtle">
-							Créez une clé gratuite dans <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-fg underline">Google AI Studio</a> puis collez-la ci-dessous. Une fois la clé vérifiée, une bulle de discussion apparaît en bas à droite.
-							L'assistant peut aussi ajouter un devoir quand vous le lui demandez. À chaque question, un court résumé (prochains cours, devoirs, moyenne) est envoyé à Google ; le détail (notes, absences, documents Moodle) ne l'est que si l'assistant en a besoin pour répondre. La clé est chiffrée sur le serveur.
-						</p>
-
-						{#if aiFeedback}
-							<div class="p-3 rounded-lg text-xs font-medium flex items-center gap-2 {aiFeedback.success ? 'bg-emerald-600/20 text-emerald-300' : 'bg-red-600/20 text-red-300'}">
-								{#if aiFeedback.success}<Check class="w-4 h-4 shrink-0" />{:else}<AlertCircle class="w-4 h-4 shrink-0" />{/if}
-								<span>{aiFeedback.message}</span>
-							</div>
-						{:else if ai_last_error}
-							<div class="p-3 rounded-lg bg-red-600/20 text-red-300 text-xs font-medium flex items-center gap-2">
-								<AlertCircle class="w-4 h-4 shrink-0" />
-								<span>{ai_last_error}</span>
-							</div>
-						{/if}
-
-						<div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-							<div class="md:col-span-2">
-								<label for="ai-key" class="block text-xs font-medium text-muted mb-1">Clé d'API Gemini</label>
-								<input
-									id="ai-key"
-									type="password"
-									autocomplete="off"
-									bind:value={ai_key}
-									placeholder={ai_configured ? `Enregistrée (${ai_hint}) — laisser vide pour la conserver` : "AIza…"}
-									class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-								/>
-							</div>
-							<div>
-								<label for="ai-model" class="block text-xs font-medium text-muted mb-1">Modèle</label>
-								<input
-									id="ai-model"
-									type="text"
-									list="ai-models"
-									bind:value={ai_model}
-									class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-								/>
-								<datalist id="ai-models">
-									<option value="gemini-2.5-flash-lite"></option>
-									<option value="gemini-2.5-flash"></option>
-									<option value="gemini-2.0-flash"></option>
-								</datalist>
-							</div>
-						</div>
-
-						<div class="flex justify-end gap-2">
-							{#if ai_configured}
-								<button type="button" onclick={removeAi} disabled={isSavingAi} class="px-2.5 py-1 rounded-lg text-xs font-medium text-muted hover:text-fg cursor-pointer">Supprimer la clé</button>
-							{/if}
-							<button
-								type="button"
-								onclick={verifyAi}
-								disabled={isSavingAi || (!ai_key.trim() && !ai_configured)}
-								class="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer flex items-center gap-1.5"
-							>
-								{#if isSavingAi}<RefreshCw class="w-3 h-3 animate-spin" />Vérification...{:else}Vérifier & enregistrer{/if}
-							</button>
-						</div>
-					</div>
-				{/if}
-			</Card>
-		</section>
-
-		<!-- Section 1 : Mon compte -->
-		<section class="space-y-4">
+		<section class="space-y-2">
 			<h2 class="text-[13px] font-semibold text-muted">Compte</h2>
-
-			<form onsubmit={saveProfile} class="space-y-4">
-				{#if profileSuccessMsg}
-					<div class="p-3.5 rounded-lg bg-emerald-600/20 text-emerald-300 text-xs font-medium flex items-center gap-2">
-						<Check class="w-4 h-4 shrink-0" />
-						<span>{profileSuccessMsg}</span>
-					</div>
-				{/if}
-
-				{#if profileErrorMsg}
-					<div class="p-3.5 rounded-lg bg-red-600/20 text-red-300 text-xs font-medium flex items-center gap-2">
-						<AlertCircle class="w-4 h-4 shrink-0" />
-						<span>{profileErrorMsg}</span>
-					</div>
-				{/if}
-
-				<Card class="space-y-4 p-5">
-					<div class="flex items-center justify-between border-b border-app-border pb-3">
-						<div class="flex items-center gap-2.5">
-							<div class="w-8 h-8 rounded-lg bg-cyan-600/20 text-cyan-400 flex items-center justify-center">
-								<ShieldCheck class="w-4 h-4" />
-							</div>
-							<div>
-								<h3 class="font-bold text-fg text-sm">Profil</h3>
-								<p class="text-xs text-muted">Identité et adresse email</p>
-							</div>
-						</div>
-					</div>
-
-					<div class="space-y-3">
-						<div class="flex items-center justify-between">
-							<div>
-								<span class="text-[11px] font-medium text-muted block">Nom & Prénom</span>
-								<span class="text-sm font-bold text-fg">
-									{auth.user?.full_name || "En attente de synchronisation"}
-								</span>
-							</div>
-							<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {auth.user?.full_name ? 'bg-emerald-600/15 text-emerald-400' : 'bg-app-raised text-muted'}">
-								{auth.user?.full_name ? "Automatique" : "Non détecté"}
-							</span>
-						</div>
-
-						<div>
-							<label for="p-email" class="block text-xs font-medium text-muted mb-1">Adresse email du compte</label>
-							<input
-								id="p-email"
-								type="email"
-								bind:value={email}
-								required
-								placeholder="prenom.nom@exemple.fr"
-								class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-							/>
-						</div>
-					</div>
-
-					<!-- Modification du mot de passe -->
-					<div class="pt-3 border-t border-app-border">
-						<h4 class="text-xs font-semibold text-muted mb-2 flex items-center gap-1.5">
-							<KeyRound class="w-3.5 h-3.5 text-subtle" />
-							<span>Changement de mot de passe (optionnel)</span>
-						</h4>
-						<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-							<div>
-								<label for="p-curpwd" class="block text-[11px] text-muted mb-1">Mot de passe actuel</label>
-								<input
-									id="p-curpwd"
-									type="password"
-									bind:value={current_password}
-									placeholder="••••••••••••"
-									class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-								/>
-							</div>
-							<div>
-								<label for="p-newpwd" class="block text-[11px] text-muted mb-1">Nouveau mot de passe</label>
-								<input
-									id="p-newpwd"
-									type="password"
-									bind:value={new_password}
-									placeholder="Minimum 8 caractères"
-									class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-								/>
-							</div>
-						</div>
-					</div>
-
-					<div class="flex justify-end pt-1">
-						<Button variant="cisco" type="submit" disabled={isSavingProfile}>
-							{isSavingProfile ? "Enregistrement..." : "Enregistrer mon profil"}
-						</Button>
-					</div>
-				</Card>
-			</form>
+			<div class="rounded-2xl border border-app-border bg-app-card px-4 divide-y divide-app-border">
+				{@render row(User, "E-mail et mot de passe", email, "text-muted", () => (sheet = "account"))}
+			</div>
 		</section>
 
+		<div class="flex items-center justify-between gap-4 text-sm">
+			<button type="button" onclick={() => (auth.isOnboardingOpen = true)} class="font-medium text-cyan-400 cursor-pointer">Relancer l'assistant de configuration</button>
+			<button type="button" onclick={() => auth.logout()} class="md:hidden flex items-center gap-1.5 font-medium text-red-400 cursor-pointer"><LogOut class="w-4 h-4" />Se déconnecter</button>
+		</div>
 	{/if}
 </div>
+
+<Modal bind:open={() => sheet !== null, (v) => { if (!v) sheet = null; }} title={sheet ? SHEET_TITLES[sheet] : ""}>
+	{#if sheet === "scodoc"}
+		<form onsubmit={(e) => { e.preventDefault(); void testConnection("scodoc"); }} class="space-y-4">
+			<p class="text-sm text-muted">Vos notes et absences. Utilisez les mêmes identifiants que pour votre ENT.</p>
+			<div>
+				{@render field("sco-url", "Adresse de ScoDoc")}
+				<input id="sco-url" type="text" bind:value={scodoc_url} placeholder="https://scodoc.votre-iut.fr" class={inputClass} />
+			</div>
+			<div>
+				{@render field("sco-user", "Identifiant")}
+				<input id="sco-user" type="text" autocomplete="off" bind:value={scodoc_username} class={inputClass} />
+			</div>
+			<div>
+				{@render field("sco-pass", "Mot de passe")}
+				<input id="sco-pass" type="password" autocomplete="off" bind:value={scodoc_password} placeholder={scodoc_configured ? "Enregistré · laisser vide pour le garder" : ""} class={inputClass} />
+			</div>
+			{@render status("scodoc", scodoc_last_error)}
+			<button type="submit" disabled={testingService === "scodoc"} class={primaryClass}>{testingService === "scodoc" ? "Vérification…" : "Vérifier et enregistrer"}</button>
+		</form>
+	{:else if sheet === "moodle"}
+		<form onsubmit={(e) => { e.preventDefault(); void testConnection("moodle"); }} class="space-y-4">
+			<p class="text-sm text-muted">Vos cours, devoirs et documents.</p>
+			<div>
+				{@render field("mdl-url", "Adresse de Moodle")}
+				<input id="mdl-url" type="text" bind:value={moodle_url} placeholder="https://moodle.votre-iut.fr" class={inputClass} />
+			</div>
+			<div>
+				{@render field("mdl-user", "Identifiant")}
+				<input id="mdl-user" type="text" autocomplete="off" bind:value={moodle_username} class={inputClass} />
+			</div>
+			<div>
+				{@render field("mdl-pass", "Mot de passe")}
+				<input id="mdl-pass" type="password" autocomplete="off" bind:value={moodle_password} placeholder={moodle_configured ? "Enregistré · laisser vide pour le garder" : ""} class={inputClass} />
+			</div>
+			<details class="text-sm">
+				<summary class="cursor-pointer font-medium text-cyan-400">La connexion échoue ? Utiliser un jeton</summary>
+				<input type="text" bind:value={moodle_token} aria-label="Jeton Moodle" placeholder="Jeton personnel" class="{inputClass} mt-2" />
+			</details>
+			{@render status("moodle", moodle_last_error)}
+			<button type="submit" disabled={testingService === "moodle"} class={primaryClass}>{testingService === "moodle" ? "Vérification…" : "Vérifier et enregistrer"}</button>
+		</form>
+	{:else if sheet === "ical"}
+		<form onsubmit={(e) => { e.preventDefault(); void testConnection("ical"); }} class="space-y-4">
+			<p class="text-sm text-muted">Sur le site de votre emploi du temps, cherchez « exporter » ou « s'abonner » (iCal, .ics) et collez le lien.</p>
+			<div>
+				{@render field("ical-url", "Lien de l'emploi du temps")}
+				<input id="ical-url" type="url" bind:value={ical_url} placeholder="https://…/export.ics" class={inputClass} />
+			</div>
+			{@render status("ical", ical_last_error)}
+			<button type="submit" disabled={testingService === "ical"} class={primaryClass}>{testingService === "ical" ? "Vérification…" : "Vérifier et enregistrer"}</button>
+		</form>
+	{:else if sheet === "theme"}
+		<div class="space-y-2" role="radiogroup" aria-label="Thème de l'interface">
+			{#each [["auto", "Automatique", "Suit votre appareil"], ["light", "Clair", ""], ["dark", "Sombre", ""]] as [mode, label, hint]}
+				<button
+					type="button"
+					role="radio"
+					aria-checked={theme.mode === mode}
+					onclick={() => theme.set(mode as ThemeMode)}
+					class="w-full flex items-center gap-3 rounded-xl px-4 py-3.5 text-left cursor-pointer {theme.mode === mode ? 'bg-cyan-600/12 text-cyan-400' : 'bg-app-surface text-fg hover:bg-app-hover'}"
+				>
+					<span class="flex-1"><span class="font-semibold">{label}</span>{#if hint}<span class="block text-sm text-muted font-normal">{hint}</span>{/if}</span>
+					{#if theme.mode === mode}<Check class="w-5 h-5" />{/if}
+				</button>
+			{/each}
+		</div>
+	{:else if sheet === "public"}
+		<PublicModeCard onchange={(v) => (publicEnabled = v)} />
+	{:else if sheet === "discord"}
+		<div class="space-y-4">
+			<p class="text-sm text-muted">Recevez vos notifications dans un salon Discord : créez un webhook dans les réglages du salon, puis collez-le ici.</p>
+			{#if webhook_configured}<p class="text-sm text-muted">Webhook actuel : <span class="text-fg">{webhook_masked}</span></p>{/if}
+			<div>
+				{@render field("hook", "Adresse du webhook")}
+				<input id="hook" type="url" bind:value={webhook_url} placeholder="https://discord.com/api/webhooks/…" class={inputClass} />
+			</div>
+			{#if webhookFeedback}
+				<p class="text-sm {webhookFeedback.success ? 'text-emerald-400' : 'text-red-400'}" role="status">{webhookFeedback.message}</p>
+			{/if}
+			<button type="button" onclick={() => saveWebhook(false)} disabled={isSavingWebhook || !webhook_url.trim()} class={primaryClass}>{isSavingWebhook ? "Enregistrement…" : "Enregistrer"}</button>
+			{#if webhook_configured}
+				<div class="flex items-center justify-center gap-6 text-sm">
+					<button type="button" onclick={testWebhook} class="font-medium text-cyan-400 cursor-pointer">Envoyer un test</button>
+					<button type="button" onclick={() => saveWebhook(true)} class="font-medium text-red-400 cursor-pointer">Supprimer</button>
+				</div>
+			{/if}
+		</div>
+	{:else if sheet === "ai"}
+		<form onsubmit={(e) => { e.preventDefault(); void verifyAi(); }} class="space-y-4">
+			<p class="text-sm text-muted">Posez vos questions à l'assistant et faites-lui ajouter des devoirs. Il utilise votre propre clé Gemini gratuite, créée dans <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-cyan-400">Google AI Studio</a>.</p>
+			<div>
+				{@render field("ai-key", "Clé d'API")}
+				<input id="ai-key" type="password" autocomplete="off" bind:value={ai_key} placeholder={ai_configured ? `Enregistrée (${ai_hint}) · laisser vide pour la garder` : "AIza…"} class={inputClass} />
+			</div>
+			<details class="text-sm">
+				<summary class="cursor-pointer font-medium text-cyan-400">Modèle</summary>
+				<input type="text" bind:value={ai_model} aria-label="Modèle Gemini" class="{inputClass} mt-2" />
+			</details>
+			{#if aiFeedback}
+				<p class="text-sm {aiFeedback.success ? 'text-emerald-400' : 'text-red-400'}" role="status">{aiFeedback.message}</p>
+			{:else if ai_last_error}
+				<p class="text-sm text-red-400">{ai_last_error}</p>
+			{/if}
+			<button type="submit" disabled={isSavingAi || (!ai_key.trim() && !ai_configured)} class={primaryClass}>{isSavingAi ? "Vérification…" : "Vérifier et activer"}</button>
+			{#if ai_configured}
+				<button type="button" onclick={removeAi} class="w-full py-2 text-sm font-medium text-red-400 cursor-pointer">Supprimer la clé</button>
+			{/if}
+		</form>
+	{:else if sheet === "account"}
+		<form onsubmit={saveProfile} class="space-y-4">
+			<div>
+				{@render field("acc-email", "Adresse e-mail")}
+				<input id="acc-email" type="email" bind:value={email} required class={inputClass} />
+			</div>
+			<div>
+				{@render field("acc-cur", "Mot de passe actuel")}
+				<input id="acc-cur" type="password" autocomplete="current-password" bind:value={current_password} class={inputClass} />
+			</div>
+			<div>
+				{@render field("acc-new", "Nouveau mot de passe")}
+				<input id="acc-new" type="password" autocomplete="new-password" bind:value={new_password} minlength="8" placeholder="8 caractères minimum" class={inputClass} />
+			</div>
+			{#if profileSuccessMsg}<p class="text-sm text-emerald-400" role="status">{profileSuccessMsg}</p>{/if}
+			{#if profileErrorMsg}<p class="text-sm text-red-400" role="alert">{profileErrorMsg}</p>{/if}
+			<button type="submit" disabled={isSavingProfile} class={primaryClass}>{isSavingProfile ? "Enregistrement…" : "Enregistrer"}</button>
+		</form>
+	{/if}
+</Modal>
