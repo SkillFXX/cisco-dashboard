@@ -1,15 +1,12 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { api } from "$lib/api";
-	import { Filter, RefreshCw } from "lucide-svelte";
-	import Card from "../Card.svelte";
+	import { formatGrade, smoothPath, subjectColor } from "$lib/utils";
+	import { ChevronDown, Search, RefreshCw } from "lucide-svelte";
 	import Skeleton from "../Skeleton.svelte";
 	import EvaluationDetailModal from "../EvaluationDetailModal.svelte";
 	import GradeHistoryChart from "../GradeHistoryChart.svelte";
 	import PromoPosition from "../PromoPosition.svelte";
-	import Sparkline from "../Sparkline.svelte";
-	import AverageCard from "../AverageCard.svelte";
-	import GradesTable from "../GradesTable.svelte";
 	import Modal from "../Modal.svelte";
 
 	let gradesData = $state<any>(null);
@@ -17,30 +14,38 @@
 	let historyMetric = $state<"moyenne" | "rang" | null>(null);
 	let historyOpen = $state(false);
 	let historyTab = $state<"evolution" | "promo">("evolution");
+	let isLoading = $state(true);
+	let error = $state("");
+	let query = $state("");
+	let expanded = $state<Set<string>>(new Set());
 
-	// Séries pour les mini-courbes (au moins 2 points pour tracer)
-	let moyenneSeries = $derived(history.filter((h) => h.moyenne != null).map((h) => h.moyenne as number));
-	let rangSeries = $derived(history.filter((h) => h.rang != null).map((h) => h.rang as number));
+	// Détail d'une note
+	let selectedEvaluation = $state<any>(null);
+	let detailModalOpen = $state(false);
 
 	function openHistory(metric: "moyenne" | "rang") {
 		historyMetric = metric;
 		historyTab = "evolution";
 		historyOpen = true;
 	}
-	let isLoading = $state(true);
-	let error = $state("");
-	let selectedMatiere = $state<string>("ALL");
 
-	// Modal de détail d'une note
-	let selectedEvaluation = $state<any>(null);
-	let detailModalOpen = $state(false);
+	function openEvaluation(mat: any, ev: any) {
+		selectedEvaluation = { ...ev, code_matiere: mat.code, titre_matiere: mat.titre };
+		detailModalOpen = true;
+	}
+
+	function toggle(code: string) {
+		const next = new Set(expanded);
+		if (next.has(code)) next.delete(code);
+		else next.add(code);
+		expanded = next;
+	}
 
 	async function loadGrades(forceRefresh = false) {
 		isLoading = true;
 		error = "";
 		try {
 			gradesData = await api.getGrades(forceRefresh);
-			// Chargé après les notes : le point du jour est enregistré lors de la récupération ScoDoc
 			history = await api.getGradeHistory().catch(() => []);
 		} catch (err: any) {
 			error = err.message || "Erreur de chargement des notes";
@@ -50,442 +55,163 @@
 	}
 
 	onMount(() => {
-		loadGrades();
+		void loadGrades();
 	});
 
-	let allEvaluations = $derived(() => {
-		if (!gradesData || !gradesData.matieres) return [];
-		const list: any[] = [];
-		for (const mat of gradesData.matieres) {
-			for (const ev of mat.evaluations || []) {
-				list.push({
-					...ev,
-					code_matiere: mat.code,
-					titre_matiere: mat.titre
-				});
-			}
-		}
-		list.sort((a, b) => {
-			if (a.date && b.date) return b.date.localeCompare(a.date);
-			return (b.id || 0) - (a.id || 0);
-		});
-		return list;
+	const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+	const dateFr = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "");
+
+	let stats = $derived(gradesData?.stats ?? null);
+	let ues = $derived<any[]>((gradesData?.ues ?? []).filter((u: any) => u.moyenne != null));
+	// Matières notées d'abord, puis celles sans note ; la recherche porte sur la matière et sur ses notes
+	let matieres = $derived.by(() => {
+		const q = norm(query.trim());
+		return ((gradesData?.matieres ?? []) as any[])
+			.filter((m) => !q || norm(`${m.code} ${m.titre}`).includes(q) || (m.evaluations ?? []).some((e: any) => norm(e.description || "").includes(q)))
+			.sort((a, b) => (b.moyenne != null ? 1 : 0) - (a.moyenne != null ? 1 : 0) || String(a.code).localeCompare(String(b.code)));
 	});
 
-	let filteredEvaluations = $derived(() => {
-		const all = allEvaluations();
-		if (selectedMatiere === "ALL") return all;
-		return all.filter((e) => e.code_matiere === selectedMatiere);
-	});
-
-	// Séparation UEs principales et UE Bonus
-	let mainUes = $derived(() => {
-		if (!gradesData || !gradesData.ues) return [];
-		return gradesData.ues.filter((u: any) => !u.code?.includes(".B") && !u.titre?.toLowerCase().includes("bonus"));
-	});
-
-	let bonusUes = $derived(() => {
-		if (!gradesData || !gradesData.ues) return [];
-		return gradesData.ues.filter((u: any) => u.code?.includes(".B") || u.titre?.toLowerCase().includes("bonus"));
-	});
-
-	// Matières notées dans la grille principale vs matières non notées minimisées
-	let gradedMatieres = $derived(() => {
-		if (!gradesData || !gradesData.matieres) return [];
-		return gradesData.matieres.filter((m: any) => (m.evaluations_count && m.evaluations_count > 0) || m.moyenne !== null);
-	});
-
-	let ungradedMatieres = $derived(() => {
-		if (!gradesData || !gradesData.matieres) return [];
-		return gradesData.matieres.filter((m: any) => (!m.evaluations_count || m.evaluations_count === 0) && m.moyenne === null);
-	});
-
-	function formatGrade(note: any): string {
-		if (note === null || note === undefined || note === "") return "--";
-		const num = typeof note === "number" ? note : parseFloat(note);
-		if (isNaN(num)) return String(note);
-		return num.toFixed(2);
-	}
-
-	function formatDateFr(isoDate: string): string {
-		if (!isoDate) return "";
-		try {
-			const d = new Date(isoDate);
-			return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
-		} catch {
-			return isoDate;
-		}
-	}
-
-	function openEvaluationDetail(ev: any) {
-		selectedEvaluation = ev;
-		detailModalOpen = true;
-	}
-
-	function totalEctsAcquis(): number {
-		if (!gradesData || !gradesData.ues) return 0;
-		return gradesData.ues.reduce((acc: number, ue: any) => {
-			return (ue.moyenne && ue.moyenne >= 10) ? acc + (ue.ects || 0) : acc;
-		}, 0);
-	}
-
-	let ectsAcquis = $derived(() => {
-		if (gradesData?.stats?.ects_acquis !== undefined && gradesData?.stats?.ects_acquis !== null) {
-			return gradesData.stats.ects_acquis;
-		}
-		return totalEctsAcquis();
-	});
-
-	let ectsTotal = $derived(() => {
-		return gradesData?.stats?.ects_total || 30;
+	// Courbe de la moyenne (un point par jour de connexion)
+	const W = 320;
+	const H = 96;
+	let curve = $derived.by(() => {
+		const vals = history.filter((p) => p.moyenne != null).map((p) => p.moyenne as number);
+		if (vals.length < 2) return null;
+		const lo = Math.min(...vals);
+		const hi = Math.max(...vals);
+		const span = hi - lo || 1;
+		const pts = vals.map((v, i) => ({ x: (i / (vals.length - 1)) * W, y: 8 + (1 - (v - lo) / span) * (H - 22) }));
+		const line = smoothPath(pts);
+		return { line, area: `${line} L${W},${H} L0,${H} Z`, delta: Math.round((vals[vals.length - 1] - vals[0]) * 100) / 100, from: history.find((p) => p.moyenne != null)?.day };
 	});
 </script>
 
-<div class="space-y-6">
-	<!-- En-tête de la page -->
-	<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-app-border">
+<div class="max-w-5xl space-y-8 min-w-0">
+	<header class="hidden md:flex items-end justify-between">
 		<div>
-			<h1 class="text-xl font-bold text-fg tracking-tight">
-				Notes
-			</h1>
+			<h1 class="text-3xl font-bold tracking-tight text-fg">Notes</h1>
+			<p class="text-sm text-muted mt-1">{gradesData?.annee_universitaire ? `Année ${gradesData.annee_universitaire}` : "Semestre en cours"}</p>
 		</div>
-
-		<button
-			onclick={() => loadGrades(true)}
-			disabled={isLoading}
-			class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-app-card hover:bg-app-raised border border-app-border text-xs font-medium text-muted hover:text-fg transition-all cursor-pointer"
-		>
-			<RefreshCw class="w-3.5 h-3.5 {isLoading ? 'animate-spin text-cyan-400' : ''}" />
-			<span>Actualiser</span>
+		<button type="button" onclick={() => loadGrades(true)} disabled={isLoading} class="p-2 rounded-xl bg-app-card border border-app-border text-muted hover:text-fg cursor-pointer" aria-label="Actualiser les notes">
+			<RefreshCw class="w-4 h-4 {isLoading ? 'animate-spin text-cyan-400' : ''}" />
 		</button>
-	</div>
+	</header>
 
 	{#if isLoading && !gradesData}
-		<div class="space-y-6">
-			<!-- 3 Top KPIs Skeletons -->
-			<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-				{#each Array(3) as _}
-					<Card class="p-4 space-y-3">
-						<Skeleton class="h-3 w-28" />
-						<div class="relative flex items-baseline gap-2">
-							<Skeleton class="h-8 w-24" />
-							<Skeleton class="h-4 w-8" />
-						</div>
-						<Skeleton class="h-3 w-36" />
-					</Card>
-				{/each}
-			</div>
-
-			<!-- Synthèse des UEs Skeleton -->
-			<Card class="p-5 space-y-4">
-				<div class="flex items-center justify-between">
-					<div class="space-y-1.5">
-						<Skeleton class="h-4 w-44" />
-						<Skeleton class="h-3 w-56" />
-					</div>
-					<Skeleton class="h-4 w-28 rounded-full" />
-				</div>
-				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-					{#each Array(6) as _}
-						<div class="space-y-3">
-							<div class="flex items-start justify-between">
-								<Skeleton class="h-4 w-32" />
-								<Skeleton class="h-5 w-12 rounded-full" />
-							</div>
-							<Skeleton class="h-2 w-full rounded-full" />
-							<div class="flex justify-between">
-								<Skeleton class="h-2.5 w-16" />
-								<Skeleton class="h-2.5 w-16" />
-							</div>
-						</div>
-					{/each}
-				</div>
-			</Card>
-
-			<!-- Grille des matières Skeleton -->
-			<Card class="p-5 space-y-4">
-				<div class="space-y-1.5">
-					<Skeleton class="h-4 w-40" />
-					<Skeleton class="h-3 w-64" />
-				</div>
-				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-					{#each Array(6) as _}
-						<div class="space-y-2">
-							<div class="flex justify-between items-center">
-								<Skeleton class="h-3.5 w-28" />
-								<Skeleton class="h-5 w-12 rounded-full" />
-							</div>
-							<Skeleton class="h-3 w-20" />
-						</div>
-					{/each}
-				</div>
-			</Card>
-
-			<!-- Tableau des évaluations Skeleton -->
-			<Card class="p-5 space-y-4">
-				<div class="space-y-1.5">
-					<Skeleton class="h-4 w-48" />
-					<Skeleton class="h-3 w-52" />
-				</div>
-				<div class="border border-app-border rounded-lg overflow-hidden divide-y divide-app-border">
-					{#each Array(5) as _}
-						<div class="p-3.5 flex items-center justify-between bg-app-surface/30">
-							<div class="flex items-center gap-3">
-								<Skeleton class="h-5 w-14 rounded-full" />
-								<div class="space-y-1.5">
-									<Skeleton class="h-3.5 w-40" />
-									<Skeleton class="h-2.5 w-24" />
-								</div>
-							</div>
-							<div class="flex items-center gap-4">
-								<Skeleton class="h-3 w-16" />
-								<Skeleton class="h-6 w-14 rounded-full" />
-							</div>
-						</div>
-					{/each}
-				</div>
-			</Card>
+		<div class="space-y-4">
+			<Skeleton class="h-48 w-full rounded-2xl" />
+			<Skeleton class="h-12 w-full rounded-xl" />
+			<Skeleton class="h-64 w-full rounded-2xl" />
 		</div>
-	{:else if error}
-		<div class="p-4 rounded-lg bg-rose-900/40 text-rose-300 text-xs font-medium">
-			{error}
+	{:else if error && !gradesData}
+		<div class="rounded-xl border border-app-border bg-app-card p-5 space-y-3">
+			<p class="text-sm text-fg">{error}</p>
+			<button type="button" onclick={() => loadGrades()} class="text-sm font-semibold text-cyan-400 cursor-pointer">Réessayer</button>
 		</div>
+	{:else if gradesData && !gradesData.configured}
+		<p class="rounded-xl border border-app-border bg-app-card p-5 text-sm text-muted">ScoDoc n'est pas encore connecté. Ajoutez-le dans les Paramètres pour voir vos notes.</p>
 	{:else if gradesData}
-		<!-- 1. Top KPIs Majeurs (Sans icônes, chiffres en blanc) -->
-		<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-			<!-- Carte 1 : Moyenne Générale -->
-			<AverageCard stats={gradesData.stats} series={moyenneSeries} onclick={moyenneSeries.length > 1 ? () => openHistory("moyenne") : undefined} />
-
-			<!-- Carte 2 : Rang dans la Promo -->
-			<Card
-				class="p-4 space-y-2 relative overflow-hidden {rangSeries.length > 1 ? 'cursor-pointer hover:border-app-border group' : ''}"
-				role={rangSeries.length > 1 ? "button" : undefined}
-				tabindex={rangSeries.length > 1 ? 0 : undefined}
-				aria-label={rangSeries.length > 1 ? "Voir l'évolution du classement" : undefined}
-				onclick={() => rangSeries.length > 1 && openHistory("rang")}
-				onkeydown={(e: KeyboardEvent) => e.key === "Enter" && rangSeries.length > 1 && openHistory("rang")}
-			>
-				{#if rangSeries.length > 1}
-					<div class="absolute top-3 right-3 bottom-12 w-[52%] pointer-events-none">
-						<Sparkline values={rangSeries} invert color="#7c5cd6" />
-					</div>
-				{/if}
-				<span class="relative text-[11px] font-semibold uppercase tracking-wider text-muted">Classement Promo</span>
-				<div class="relative flex items-baseline gap-2">
-					<span class="text-2xl sm:text-3xl font-black text-fg">
-						{gradesData.stats?.rang || "--"}
+		<div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-start">
+			<div class="space-y-4 min-w-0 lg:sticky lg:top-20">
+				<div class="rounded-2xl border border-app-border bg-app-card overflow-hidden">
+				<button
+					type="button"
+					onclick={() => openHistory("moyenne")}
+					class="block w-full text-left p-5 pb-3 cursor-pointer hover:bg-app-hover transition-colors"
+					aria-label="Voir l'évolution de la moyenne"
+				>
+					<span class="block text-sm text-muted">Moyenne générale</span>
+					<span class="flex items-baseline gap-1.5 mt-0.5">
+						<b class="text-5xl leading-none tracking-tight tabular-nums text-fg">{formatGrade(stats?.moyenne_generale)}</b>
+						<span class="text-base text-muted">/20</span>
 					</span>
-					<span class="text-xs text-muted font-medium">/ <span class="text-fg">{gradesData.stats?.total_promo || "--"}</span> étudiants</span>
-				</div>
-				<div class="pt-1.5 border-t border-app-border text-[11px] text-muted">
-					{#if gradesData.stats?.rang && gradesData.stats?.total_promo}
-						{@const pct = Math.round((gradesData.stats.rang / gradesData.stats.total_promo) * 100)}
-						<span>Top <strong class="text-fg font-medium">{pct}%</strong> de la promotion</span>
-					{:else}
-						<span>En attente de clôture</span>
+					{#if curve && curve.delta !== 0}
+						<span class="block text-[13px] text-muted mt-2"><b class="font-semibold {curve.delta > 0 ? 'text-emerald-400' : 'text-red-400'}">{curve.delta > 0 ? "▲" : "▼"} {String(Math.abs(curve.delta)).replace(".", ",")}</b>{#if curve.from}&nbsp;depuis le {dateFr(curve.from)}{/if}</span>
 					{/if}
-				</div>
-			</Card>
-
-			<!-- Carte 3 : Crédits ECTS (chiffres en blanc) -->
-			<Card class="p-4 space-y-2">
-				<span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Crédits ECTS</span>
-				<div class="relative flex items-baseline gap-1.5">
-					<span class="text-2xl sm:text-3xl font-black text-fg">
-						{ectsAcquis()}
+					{#if curve}
+						<svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" class="block w-full h-24 mt-3" aria-hidden="true">
+							<defs>
+								<linearGradient id="avg-fill" x1="0" x2="0" y1="0" y2="1">
+									<stop offset="0" stop-color="#2f6fed" stop-opacity="0.22" />
+									<stop offset="1" stop-color="#2f6fed" stop-opacity="0" />
+								</linearGradient>
+							</defs>
+							<path d={curve.area} fill="url(#avg-fill)" stroke="none" />
+							<path d={curve.line} fill="none" stroke="#2f6fed" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+						</svg>
+					{/if}
+				</button>
+				<button
+					type="button"
+					onclick={() => openHistory("rang")}
+					class="w-full flex items-center justify-between gap-4 px-5 py-3 text-[13px] text-muted border-t border-app-border cursor-pointer hover:bg-app-hover transition-colors"
+					aria-label="Voir le classement dans la promo"
+				>
+					<span class="flex gap-5">
+						{#if stats?.moy_promo != null}<span>Promo <b class="font-semibold text-fg">{formatGrade(stats.moy_promo)}</b></span>{/if}
+						{#if stats?.rang}<span>Rang <b class="font-semibold text-fg">{stats.rang} / {stats.total_promo ?? "?"}</b></span>{/if}
 					</span>
-					<span class="text-xs text-muted font-medium">/ <span class="text-fg">{ectsTotal()}</span> ECTS</span>
+					<span class="text-cyan-400 font-medium">Comparer</span>
+				</button>
 				</div>
-			</Card>
-		</div>
 
-		<!-- 2. Section des UEs (jauge ultra-fine sans bordure, chiffres en blanc) -->
-		<div>
-			<div class="flex items-center justify-between mb-3">
-				<h2 class="text-xs font-semibold uppercase tracking-wider text-muted">
-					Unités d'Enseignement (UE) du Semestre
-				</h2>
+				{#if ues.length}
+					<section class="space-y-2">
+						<h2 class="text-[13px] font-semibold text-muted">Unités d'enseignement</h2>
+						<div class="rounded-2xl border border-app-border bg-app-card px-4 divide-y divide-app-border">
+							{#each ues as ue (ue.code)}
+								<div class="flex items-center gap-3 py-3">
+									<span class="min-w-0 flex-1">
+										<span class="block text-sm font-semibold text-fg truncate">{ue.code} · {ue.titre}</span>
+										{#if ue.rang}<span class="block text-[13px] text-muted">Rang {ue.rang} / {ue.total_promo ?? "?"}</span>{/if}
+									</span>
+									<span class="font-bold tabular-nums text-fg">{formatGrade(ue.moyenne)}</span>
+								</div>
+							{/each}
+						</div>
+					</section>
+				{/if}
 			</div>
 
-			<!-- 3 UEs Principales -->
-			<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-				{#each mainUes() as ue}
-					{@const userGradeNum = ue.moyenne !== null && ue.moyenne !== undefined ? (typeof ue.moyenne === 'number' ? ue.moyenne : parseFloat(ue.moyenne)) : null}
-					{@const minPromoNum = ue.min_promo !== null && ue.min_promo !== undefined ? (typeof ue.min_promo === 'number' ? ue.min_promo : parseFloat(ue.min_promo)) : (userGradeNum ? Math.max(0, userGradeNum - 4.5) : 4.0)}
-					{@const maxPromoNum = ue.max_promo !== null && ue.max_promo !== undefined ? (typeof ue.max_promo === 'number' ? ue.max_promo : parseFloat(ue.max_promo)) : (userGradeNum ? Math.min(20, userGradeNum + 4.5) : 17.5)}
-					{@const moyPromoNum = ue.moy_promo !== null && ue.moy_promo !== undefined ? (typeof ue.moy_promo === 'number' ? ue.moy_promo : parseFloat(ue.moy_promo)) : ((minPromoNum + maxPromoNum) / 2)}
-					
-					{@const minPos = Math.max(0, Math.min(100, (minPromoNum / 20) * 100))}
-					{@const maxPos = Math.max(0, Math.min(100, (maxPromoNum / 20) * 100))}
-					{@const rangeW = Math.max(2, maxPos - minPos)}
-					{@const userPos = userGradeNum !== null && !isNaN(userGradeNum) ? Math.max(0, Math.min(100, (userGradeNum / 20) * 100)) : null}
-					{@const moyPromoPos = Math.max(0, Math.min(100, (moyPromoNum / 20) * 100))}
-
-					<Card class="p-4 space-y-3">
-						<div class="flex items-center gap-2">
-							<span class="text-[11px] font-bold text-muted shrink-0">
-								{ue.code}
-							</span>
-							<h3 class="font-semibold text-xs text-fg truncate" title={ue.titre}>
-								{ue.titre}
-							</h3>
-						</div>
-
-						<div class="flex items-baseline justify-between pt-0.5">
-							<div class="flex items-baseline gap-1">
-								<span class="text-2xl font-bold text-fg">
-									{formatGrade(ue.moyenne)}
-								</span>
-								<span class="text-xs text-subtle">/ 20</span>
-							</div>
-							<div class="text-xs text-muted">
-								Rang : <strong class="text-fg font-semibold">{ue.rang || "--"}</strong> / <span class="text-fg">{ue.total_promo || "--"}</span>
-							</div>
-						</div>
-
-						<!-- Jauge ultra-fine (h-1, pas de bordure, pas de labels fixes) -->
-						<div
-							class="pt-1 cursor-help"
-							title="Promotion : Min {formatGrade(ue.min_promo)} | Moy {formatGrade(ue.moy_promo)} | Max {formatGrade(ue.max_promo)} — Votre note : {formatGrade(ue.moyenne)}"
-						>
-							<div class="w-full bg-app-raised rounded-full h-1 relative overflow-visible flex items-center">
-								<!-- Plage couverte par la promo (du minimum au maximum) -->
-								<div
-									class="h-full rounded-full bg-cyan-600 absolute transition-all"
-									style="left: {minPos}%; width: {rangeW}%;"
-								></div>
-
-								<!-- Marqueur Moyenne Promo -->
-								<div
-									class="w-0.5 h-2.5 bg-cyan-300 absolute -top-0.75 z-10 pointer-events-none -translate-x-1/2"
-									style="left: {moyPromoPos}%;"
-								></div>
-
-								<!-- Curseur utilisateur -->
-								{#if userPos !== null}
-									<div
-										class="absolute -top-1 -translate-x-1/2 z-20 flex flex-col items-center pointer-events-none"
-										style="left: {userPos}%;"
-									>
-										<div class="w-3 h-3 rounded-full bg-fg shadow-xs"></div>
-									</div>
-								{/if}
-							</div>
-						</div>
-					</Card>
-				{/each}
-			</div>
-
-			<!-- Bandeau compact pour l'UE Bonus si existante -->
-			{#if bonusUes().length > 0}
-				<div class="pt-2 flex flex-wrap items-center gap-2">
-					{#each bonusUes() as bUe}
-						<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-app-card text-xs text-muted">
-							<span class="font-bold text-fg">{bUe.code}</span>
-							<span>{bUe.titre}</span>
-							<span class="text-subtle">•</span>
-							<span class="text-fg font-medium">{bUe.moyenne ? `${formatGrade(bUe.moyenne)}/20` : 'Non notée'}</span>
-						</div>
-					{/each}
+			<section class="space-y-3 min-w-0">
+				<div class="flex items-center gap-2 rounded-xl border border-app-border bg-app-card px-3.5 h-11 text-subtle focus-within:border-cyan-500">
+					<Search class="w-4 h-4 shrink-0" />
+					<input type="search" bind:value={query} placeholder="Rechercher une matière ou une note" aria-label="Rechercher une matière ou une note" class="flex-1 min-w-0 bg-transparent text-sm text-fg placeholder:text-subtle focus:outline-none" />
 				</div>
-			{/if}
-		</div>
 
-		<!-- 3. Grille des Moyennes par Matière (Sans bouton toggle, chiffres en blanc) -->
-		<div class="space-y-3">
-			<div class="flex items-center justify-between">
-				<h2 class="text-xs font-semibold uppercase tracking-wider text-muted">
-					Moyennes par Matière (Ressources & SAÉ)
-				</h2>
-			</div>
-
-			<!-- Grille aérée des matières notées uniquement -->
-			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-				{#each gradedMatieres() as mat}
-					{@const isSelected = selectedMatiere === mat.code}
-					<button
-						type="button"
-						onclick={() => (selectedMatiere = isSelected ? "ALL" : mat.code)}
-						class="text-left p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 {isSelected
-							? 'border-cyan-500 bg-app-raised text-fg'
-							: 'border-app-border bg-app-card hover:border-app-border'}"
-					>
-						<div class="space-y-1 min-w-0 flex-1">
-							<div class="flex items-center gap-2">
-								<span class="font-bold text-xs {isSelected ? 'text-fg' : 'text-fg'}">
-									{mat.code}
-								</span>
-								<span class="text-[10px] px-2 py-0.5 rounded-full bg-app-raised text-muted font-medium">
-									{mat.evaluations_count} éval.
-								</span>
-							</div>
-							<div class="text-xs text-muted truncate" title={mat.titre}>
-								{mat.titre}
-							</div>
-						</div>
-
-						<div class="text-right shrink-0">
-							<div class="text-base sm:text-lg font-bold text-fg">
-								{mat.moyenne !== null && mat.moyenne !== undefined ? formatGrade(mat.moyenne) : "--"}
-							</div>
-							{#if mat.moyenne !== null && mat.moyenne !== undefined}
-								<span class="text-[10px] text-subtle">/ 20</span>
+				<div class="rounded-2xl border border-app-border bg-app-card px-4 divide-y divide-app-border">
+					{#each matieres as m (m.code)}
+						{@const open = expanded.has(m.code) || !!query.trim()}
+						{@const evals = (m.evaluations ?? []).filter((e: any) => e.note != null)}
+						<div>
+							<button type="button" onclick={() => toggle(m.code)} class="w-full flex items-center gap-3 py-3.5 text-left cursor-pointer" aria-expanded={open}>
+								<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:{subjectColor(m.code)}"></span>
+								<span class="min-w-0 flex-1 text-[15px] font-semibold text-fg truncate">{m.code} {m.titre}</span>
+								<span class="font-bold tabular-nums text-fg">{m.moyenne != null ? formatGrade(m.moyenne) : "–"}</span>
+								<ChevronDown class="w-[18px] h-[18px] text-subtle shrink-0 transition-transform {open ? 'rotate-180' : ''}" />
+							</button>
+							{#if open}
+								<div class="pb-2">
+									{#each evals as ev (ev.id)}
+										<button type="button" onclick={() => openEvaluation(m, ev)} class="w-full flex items-center gap-3 py-2.5 pl-[22px] text-left cursor-pointer border-t border-dashed border-app-border">
+											<span class="min-w-0 flex-1">
+												<span class="block text-sm text-fg truncate">{ev.description || "Évaluation"}</span>
+												<span class="block text-[13px] text-muted">{dateFr(ev.date)}{ev.moy_promo != null ? ` · promo ${formatGrade(ev.moy_promo)}` : ""}</span>
+											</span>
+											<span class="font-bold tabular-nums text-fg">{formatGrade(ev.note)}</span>
+										</button>
+									{:else}
+										<p class="pl-[22px] py-2 text-[13px] text-muted">Pas encore de note.</p>
+									{/each}
+								</div>
 							{/if}
 						</div>
-					</button>
-				{/each}
-			</div>
-
-			<!-- Matières non notées minimisées sous forme de badges compacts -->
-			{#if ungradedMatieres().length > 0}
-				<div class="pt-1.5 flex flex-wrap items-center gap-1.5">
-					<span class="text-xs text-muted mr-1">En attente de notation :</span>
-					{#each ungradedMatieres() as mat}
-						<button
-							type="button"
-							onclick={() => (selectedMatiere = selectedMatiere === mat.code ? "ALL" : mat.code)}
-							class="px-2.5 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer {selectedMatiere === mat.code ? 'bg-cyan-600 text-white' : 'bg-app-raised text-muted hover:text-white hover:bg-app-raised2'}"
-							title="{mat.code} - {mat.titre} (0 évaluation)"
-						>
-							{mat.code}
-						</button>
+					{:else}
+						<p class="py-6 text-sm text-muted">Aucune matière ne correspond.</p>
 					{/each}
 				</div>
-			{/if}
+			</section>
 		</div>
-
-		<!-- 4. Tableau épuré des Évaluations Saisies (Chiffres en blanc, badge neutre) -->
-		<Card class="p-0 overflow-hidden space-y-0">
-			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border-b border-app-border">
-				<div>
-					<h2 class="text-sm font-bold text-fg">Détail des Évaluations Saisies</h2>
-					<p class="text-xs text-subtle mt-0.5">
-						{#if selectedMatiere !== "ALL"}
-							Filtré pour la matière <strong class="text-fg">{selectedMatiere}</strong>
-						{:else}
-							Détail et répartition promo au clic
-						{/if}
-					</p>
-				</div>
-
-				<div class="flex items-center gap-2">
-					<Filter class="w-3.5 h-3.5 text-subtle" />
-					<select
-						bind:value={selectedMatiere}
-						class="rounded-lg border border-app-border bg-app-surface px-3 py-1.5 text-xs text-fg focus:border-cyan-500 focus:outline-none"
-					>
-						<option value="ALL">Toutes les matières ({allEvaluations().length} notes)</option>
-						{#each gradesData.matieres || [] as mat}
-							<option value={mat.code}>{mat.code} - {mat.titre} ({mat.evaluations_count})</option>
-						{/each}
-					</select>
-				</div>
-			</div>
-
-			<div class="px-4 pb-2">
-				<GradesTable rows={filteredEvaluations()} showCoef onSelect={openEvaluationDetail} emptyText="Aucune note enregistrée pour cette sélection." />
-			</div>
-		</Card>
 	{/if}
 </div>
 

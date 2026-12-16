@@ -9,7 +9,8 @@
 	import {
 		toLocalIsoDate,
 		getMondayOfDate,
-		getCourseColorStyle
+		getCourseColorStyle,
+		subjectColor
 	} from "$lib/utils";
 	import Card from "../Card.svelte";
 	import Skeleton from "../Skeleton.svelte";
@@ -57,6 +58,12 @@
 	function openCourseDetail(course: any) {
 		selectedCourse = course;
 		isModalOpen = true;
+	}
+
+	/** Fond tres leger + liseré a gauche dans la couleur de la matiere */
+	function subjectStyle(title: string): string {
+		const c = subjectColor(title);
+		return `background: color-mix(in srgb, ${c} 12%, var(--app-card)); border-left: 3px solid ${c};`;
 	}
 
 	function parseTimeToMinutes(timeStr: string): number {
@@ -119,6 +126,16 @@
 		mobileDayIso = toLocalIsoDate(target);
 	});
 
+	const DAY_NAMES = ["Lun", "Mar", "Mer", "Jeu", "Ven"];
+	let mobileWeekDays = $derived(() => {
+		const monday = getMondayOfDate(now, weekOffset);
+		return DAY_NAMES.map((name, i) => {
+			const date = new Date(monday);
+			date.setDate(monday.getDate() + i);
+			return { name, date, iso: toLocalIsoDate(date) };
+		});
+	});
+
 	function stepMobileDay(step: 1 | -1) {
 		setMobileDay(nextWorkingDay(isoToDate(mobileDayIso), step));
 	}
@@ -136,7 +153,7 @@
 		(timetableData?.all_events || [])
 			.filter((e: any) => e.date === mobileDayIso)
 			.sort((a: any, b: any) => a.start_time.localeCompare(b.start_time))
-			.map((e: any) => ({ ...e, colorStyle: getCourseColorStyle(e.type) }))
+			.map((e: any) => ({ ...e, colorStyle: "", barStyle: subjectStyle(e.title) }))
 	);
 
 	let mobileDayLabel = $derived(() =>
@@ -211,14 +228,16 @@
 				const heightPercent = Math.min(Math.max((duration / totalDayMinutes) * 100, 7), 50);
 
 				// Style unifié identique au tableau de bord
-				const colorStyle = getCourseColorStyle(e.type);
+				const colorStyle = "";
+				const barStyle = subjectStyle(e.title);
 
 				return {
 					...e,
 					dayIdx,
 					topPercent,
 					heightPercent,
-					colorStyle
+					colorStyle,
+					barStyle
 				};
 			});
 	});
@@ -337,111 +356,64 @@
 </script>
 
 <div class="space-y-6">
-	<!-- En-tête : Titre, switcher de vue, et commandes de navigation temporelle -->
-	<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-app-border">
+	<!-- Commandes : vue, période, retour à aujourd'hui -->
+	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div>
-			<h1 class="text-xl font-bold text-fg tracking-tight">
-				Emploi du temps
-			</h1>
-			<p class="text-xs text-muted mt-0.5">
-				{viewMode === "week" ? weekRangeLabel() : monthLabel()}
-			</p>
+			<h1 class="hidden md:block text-3xl font-bold tracking-tight text-fg">Emploi du temps</h1>
+			<p class="text-sm text-muted md:mt-1">{viewMode === "week" ? weekRangeLabel() : monthLabel()}</p>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-3">
-			<!-- Légende discrète des types de cours -->
-			<div class="hidden lg:flex items-center gap-2 text-[11px] text-muted mr-2">
-				<span class="inline-flex items-center gap-1">
-					<span class="w-2 h-2 rounded-full bg-c-tp"></span>
-					<span>TP</span>
-				</span>
-				<span class="inline-flex items-center gap-1">
-					<span class="w-2 h-2 rounded-full bg-c-td"></span>
-					<span>TD</span>
-				</span>
-				<span class="inline-flex items-center gap-1">
-					<span class="w-2 h-2 rounded-full bg-c-cm"></span>
-					<span>CM</span>
-				</span>
-				<span class="inline-flex items-center gap-1">
-					<span class="w-2 h-2 rounded-full bg-c-ds"></span>
-					<span>DS</span>
-				</span>
-				<span class="inline-flex items-center gap-1">
-					<span class="w-2 h-2 rounded-full bg-c-sae"></span>
-					<span>SAÉ</span>
-				</span>
+		<div class="flex items-center gap-2">
+			<div class="flex p-1 rounded-xl bg-app-card border border-app-border text-sm" role="tablist" aria-label="Vue">
+				{#each [["week", "Semaine"], ["month", "Mois"]] as [id, label]}
+					<button
+						type="button"
+						role="tab"
+						aria-selected={viewMode === id}
+						onclick={() => (viewMode = id as "week" | "month")}
+						class="px-3.5 py-1.5 rounded-lg font-medium cursor-pointer transition-colors {viewMode === id ? 'bg-cyan-600/12 text-cyan-400' : 'text-muted hover:text-fg'}"
+					>{label}</button>
+				{/each}
 			</div>
 
-			<!-- Sélecteur de vue : Semaine / Mois -->
-			<div class="flex items-center bg-app-card border border-app-border rounded-lg p-1 text-xs">
+			<div class="flex items-center rounded-xl bg-app-card border border-app-border">
 				<button
 					type="button"
-					onclick={() => (viewMode = "week")}
-					class="px-3 py-1.5 rounded-md font-medium transition-colors cursor-pointer {viewMode === 'week' ? 'bg-app-raised text-fg' : 'text-muted hover:text-fg'}"
-				>
-					Semaine
-				</button>
-				<button
-					type="button"
-					onclick={() => (viewMode = "month")}
-					class="px-3 py-1.5 rounded-md font-medium transition-colors cursor-pointer {viewMode === 'month' ? 'bg-app-raised text-fg' : 'text-muted hover:text-fg'}"
-				>
-					Mois
-				</button>
-			</div>
-
-			<!-- Commandes de navigation temporelle (Semaine ou Mois) -->
-			<div class="flex items-center bg-app-card border border-app-border rounded-lg p-1 text-xs">
-				<button
-					type="button"
-					onclick={() => {
-						if (viewMode === "week") weekOffset -= 1;
-						else monthOffset -= 1;
-					}}
-					class="p-1.5 rounded-md text-muted hover:text-fg hover:bg-app-raised transition-colors cursor-pointer"
-					title="Période précédente"
+					onclick={() => (viewMode === "week" ? (weekOffset -= 1) : (monthOffset -= 1))}
+					class="p-2 text-muted hover:text-fg cursor-pointer"
+					aria-label="Période précédente"
 				>
 					<ChevronLeft class="w-4 h-4" />
 				</button>
-
 				<button
 					type="button"
-					onclick={() => {
-						if (viewMode === "week") weekOffset = defaultWeekOffset;
-						else monthOffset = 0;
-					}}
-					class="px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors {(viewMode === 'week' && weekOffset === defaultWeekOffset) || (viewMode === 'month' && monthOffset === 0) ? 'text-fg bg-app-raised' : 'text-muted hover:text-fg'}"
+					onclick={() => (viewMode === "week" ? (weekOffset = defaultWeekOffset) : (monthOffset = 0))}
+					class="px-2 py-1.5 text-sm font-medium whitespace-nowrap cursor-pointer {(viewMode === 'week' && weekOffset === defaultWeekOffset) || (viewMode === 'month' && monthOffset === 0) ? 'text-fg' : 'text-cyan-400'}"
 				>
 					{#if viewMode === "week"}
-						{weekOffset === 0 ? "Cette semaine" : weekOffset === 1 ? "Semaine prochaine" : `Semaine ${weekOffset > 0 ? '+' : ''}${weekOffset}`}
+						{weekOffset === 0 ? "Cette semaine" : weekOffset === 1 ? "Semaine prochaine" : "Aujourd'hui"}
 					{:else}
-						{monthOffset === 0 ? "Ce mois" : monthLabel()}
+						{monthOffset === 0 ? "Ce mois" : "Aujourd'hui"}
 					{/if}
 				</button>
-
 				<button
 					type="button"
-					onclick={() => {
-						if (viewMode === "week") weekOffset += 1;
-						else monthOffset += 1;
-					}}
-					class="p-1.5 rounded-md text-muted hover:text-fg hover:bg-app-raised transition-colors cursor-pointer"
-					title="Période suivante"
+					onclick={() => (viewMode === "week" ? (weekOffset += 1) : (monthOffset += 1))}
+					class="p-2 text-muted hover:text-fg cursor-pointer"
+					aria-label="Période suivante"
 				>
 					<ChevronRight class="w-4 h-4" />
 				</button>
 			</div>
 
-			<!-- Bouton Actualiser -->
 			<button
 				type="button"
 				onclick={() => loadTimetable(true)}
 				disabled={isLoading}
-				class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-app-card hover:bg-app-raised border border-app-border text-xs font-medium text-muted hover:text-fg transition-all cursor-pointer"
+				class="max-sm:hidden p-2 rounded-xl bg-app-card border border-app-border text-muted hover:text-fg cursor-pointer"
+				aria-label="Actualiser l'emploi du temps"
 			>
-				<RefreshCw class="w-3.5 h-3.5 {isLoading ? 'animate-spin text-cyan-400' : ''}" />
-				<span>Actualiser</span>
+				<RefreshCw class="w-4 h-4 {isLoading ? 'animate-spin text-cyan-400' : ''}" />
 			</button>
 		</div>
 	</div>
@@ -482,54 +454,34 @@
 			<Card class="space-y-4">
 				<!-- Mobile : agenda jour par jour (la grille horaire est illisible sur petit écran) -->
 				<div class="md:hidden space-y-3" role="group" aria-label="Emploi du temps du jour" ontouchstart={onDayTouchStart} ontouchend={onDayTouchEnd}>
-					<div class="flex items-center justify-between gap-2">
-						<button
-							type="button"
-							onclick={() => stepMobileDay(-1)}
-							aria-label="Jour précédent"
-							class="p-2 rounded-lg border border-app-border bg-app-surface text-muted hover:text-fg cursor-pointer"
-						>
-							<ChevronLeft class="w-4 h-4" />
-						</button>
-						<div class="text-center min-w-0">
-							<div class="text-sm font-bold text-fg capitalize truncate">{mobileDayLabel()}</div>
-							{#if mobileDayIso === todayIso}
-								<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-cyan-600/15 text-cyan-400">Aujourd'hui</span>
-							{:else}
-								<button type="button" onclick={() => setMobileDay(now.getDay() === 0 || now.getDay() === 6 ? nextWorkingDay(now, 1) : now)} class="text-[11px] font-medium text-cyan-400 cursor-pointer">
-									Revenir à aujourd'hui
-								</button>
-							{/if}
-						</div>
-						<button
-							type="button"
-							onclick={() => stepMobileDay(1)}
-							aria-label="Jour suivant"
-							class="p-2 rounded-lg border border-app-border bg-app-surface text-muted hover:text-fg cursor-pointer"
-						>
-							<ChevronRight class="w-4 h-4" />
-						</button>
+					<div class="grid grid-cols-5 gap-1.5">
+						{#each mobileWeekDays() as d}
+							<button
+								type="button"
+								onclick={() => setMobileDay(d.date)}
+								aria-current={d.iso === mobileDayIso ? "true" : undefined}
+								class="flex flex-col items-center py-2 rounded-xl text-xs cursor-pointer {d.iso === mobileDayIso ? 'bg-cyan-600 text-white' : 'text-muted hover:bg-app-hover'}"
+							>
+								<span>{d.name}</span>
+								<b class="text-base font-semibold {d.iso === mobileDayIso ? 'text-white' : d.iso === todayIso ? 'text-cyan-400' : 'text-fg'}">{d.date.getDate()}</b>
+							</button>
+						{/each}
 					</div>
 
 					{#if mobileDayEvents().length === 0}
-						<div class="py-10 text-center text-xs text-muted">
-							Aucun cours ce jour-là
-						</div>
+						<div class="py-12 text-center text-sm text-muted">Aucun cours ce jour-là</div>
 					{:else}
-						<div class="space-y-1.5">
+						<div class="divide-y divide-app-border">
 							{#each mobileDayEvents() as ev}
-								<button
-									type="button"
-									onclick={() => openCourseDetail(ev)}
-									class="w-full flex gap-3 text-left rounded-lg p-3 cursor-pointer {ev.colorStyle}"
-								>
-									<div class="text-[11px] font-bold shrink-0 leading-tight">
-										{ev.start_time}<br /><span class="font-medium opacity-70">{ev.end_time}</span>
-									</div>
-									<div class="min-w-0">
-										<div class="text-xs font-semibold">{ev.title}</div>
-										<div class="text-[11px] opacity-80 truncate">{ev.location}{ev.teacher ? ` · ${ev.teacher}` : ""}</div>
-									</div>
+								<button type="button" onclick={() => openCourseDetail(ev)} class="w-full flex items-center gap-3.5 py-3.5 text-left cursor-pointer">
+									<span class="w-11 shrink-0 text-[13px] text-muted tabular-nums leading-tight">
+										<b class="block text-sm font-semibold text-fg">{ev.start_time}</b>{ev.end_time}
+									</span>
+									<span class="w-[3px] self-stretch rounded-full" style="background:{subjectColor(ev.title)}"></span>
+									<span class="min-w-0 flex-1">
+										<span class="block font-semibold text-fg truncate">{ev.title}</span>
+										<span class="block text-[13px] text-muted truncate">{[ev.type, ev.location, ev.teacher].filter(Boolean).join(" · ")}</span>
+									</span>
 								</button>
 							{/each}
 						</div>
@@ -608,27 +560,12 @@
 										<button
 											type="button"
 											onclick={() => openCourseDetail(ev)}
-											style="top: {ev.topPercent}%; height: {ev.heightPercent}%;"
-											class="absolute left-1 right-1 rounded-lg p-2 text-xs text-left overflow-hidden transition-all hover:brightness-95 cursor-pointer z-10 {ev.colorStyle}"
+											style="top: {ev.topPercent}%; height: {ev.heightPercent}%; {ev.barStyle}"
+											class="absolute left-1 right-1 rounded-lg px-2.5 py-2 text-xs text-left overflow-hidden transition-colors hover:bg-app-hover cursor-pointer z-10"
 										>
-											<div class="flex items-center justify-between gap-1 mb-0.5">
-												<span class="font-bold text-[10px] uppercase tracking-wider opacity-90">
-													{ev.type}
-												</span>
-												<span class="text-[9px] font-medium opacity-90">
-													{ev.start_time} - {ev.end_time}
-												</span>
-											</div>
-
-											<div class="font-semibold truncate text-[11px] leading-tight">
-												{ev.title}
-											</div>
-
-											{#if ev.location}
-												<div class="text-[10px] opacity-80 truncate mt-0.5">
-													{ev.location}
-												</div>
-											{/if}
+											<div class="font-semibold truncate text-[12px] leading-tight text-fg">{ev.title}</div>
+											<div class="text-[11px] text-muted truncate mt-0.5">{ev.start_time} – {ev.end_time}</div>
+											{#if ev.location}<div class="text-[11px] text-muted truncate">{ev.location}</div>{/if}
 										</button>
 									{/each}
 								</div>
@@ -672,7 +609,8 @@
 										<button
 											type="button"
 											onclick={() => openCourseDetail(ev)}
-											class="w-full text-left px-1.5 py-0.5 rounded text-[10px] font-medium truncate block transition-all hover:brightness-110 cursor-pointer {getCourseColorStyle(ev.type)}"
+											style={subjectStyle(ev.title)}
+											class="w-full text-left px-1.5 py-0.5 rounded text-[10px] font-medium truncate block text-fg cursor-pointer"
 											title="{ev.start_time} - {ev.title} ({ev.location})"
 										>
 											<span class="font-bold mr-1">{ev.start_time}</span>
