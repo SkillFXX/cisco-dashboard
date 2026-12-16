@@ -46,7 +46,7 @@
 
 <header class="h-14 md:h-16 px-4 md:px-8 bg-app-bg flex items-center justify-between sticky top-0 z-20">
 	<div class="flex items-center gap-2.5 min-w-0 md:invisible">
-		<img src="/icon.png" alt="" class="w-6 h-6 rounded-md object-contain shrink-0 md:hidden" />
+		<img src="/icon.png" alt="" class="w-7 h-7 object-contain shrink-0 md:hidden" />
 		<span class="text-base font-bold text-fg truncate md:hidden">{pageTitle}</span>
 	</div>
 

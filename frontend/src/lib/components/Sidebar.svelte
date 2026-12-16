@@ -32,7 +32,7 @@
 
 <aside class="hidden md:flex shrink-0 w-56 bg-app-card border-r border-app-border flex-col select-none sticky top-0 h-screen self-start z-20 overflow-y-auto px-3 py-5">
 	<div class="flex items-center gap-2.5 px-3 pb-6">
-		<img src="/icon.png" alt="" class="w-7 h-7 rounded-lg object-contain" />
+		<img src="/icon.png" alt="" class="w-8 h-8 object-contain" />
 		<span class="font-bold text-[15px] tracking-tight text-fg">Cisco Dashboard</span>
 	</div>
 

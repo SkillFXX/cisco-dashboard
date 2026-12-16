@@ -105,7 +105,7 @@
 <div class="min-h-screen flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-12">
 	<div class="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3">
 		<div class="inline-flex items-center justify-center">
-			<img src="/icon.png" alt="" class="w-14 h-14 rounded-2xl object-contain" />
+			<img src="/icon.png" alt="" class="w-14 h-14 object-contain" />
 		</div>
 		<h1 class="text-2xl font-bold tracking-tight text-fg">Cisco Dashboard</h1>
 		<p class="text-sm text-muted">

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cisco Dashboard">
+  <rect width="512" height="512" rx="116" fill="#2f6fed"/>
+  <g fill="#fff">
+    <path d="M256 128 408 204 256 280 104 204Z"/>
+    <path d="M166 244v64c0 24 42 46 90 46s90-22 90-46v-64l-90 46Z" opacity=".88"/>
+    <circle cx="408" cy="322" r="17"/>
+  </g>
+  <path d="M408 206v100" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+</svg>

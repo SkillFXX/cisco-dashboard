@@ -1,7 +1,7 @@
 export type ThemeMode = "auto" | "light" | "dark";
 
 const STORAGE_KEY = "cisco_theme";
-const THEME_COLORS = { light: "#f4f5f8", dark: "#0b0c11" };
+const THEME_COLORS = { light: "#f4f5f8", dark: "#0f1115" };
 
 function systemPrefersLight(): boolean {
 	return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
