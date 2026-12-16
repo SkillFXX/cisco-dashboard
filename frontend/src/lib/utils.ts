@@ -127,3 +127,23 @@ export function smoothPath(pts: { x: number; y: number }[]): string {
 	}
 	return d;
 }
+
+
+/** Couleur stable d'une matiere (« R101 Reseaux-CM » -> toujours la meme), choisie dans une petite palette calme. */
+export function subjectColor(label: string | null | undefined): string {
+	const code = (label || "").match(/^[A-Za-z]+\s?\d+(\.\d+)?/)?.[0] ?? (label || "");
+	let h = 0;
+	for (const ch of code.replace(/\s+/g, "").toUpperCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+	return `var(--subj-${(h % 6) + 1})`;
+}
+
+/** « Aujourd'hui », « Demain », « Jeudi » (moins d'une semaine) ou « 19 déc. » : echeance lisible, sans badge. */
+export function dueText(daysLeft: number | null | undefined, iso?: string | null): string {
+	if (daysLeft === null || daysLeft === undefined) return "";
+	if (daysLeft < 0) return "En retard";
+	if (daysLeft === 0) return "Aujourd'hui";
+	if (daysLeft === 1) return "Demain";
+	const d = iso ? new Date(iso) : null;
+	if (daysLeft < 7 && d && !isNaN(d.getTime())) return d.toLocaleDateString("fr-FR", { weekday: "long" }).replace(/^./, (c) => c.toUpperCase());
+	return d && !isNaN(d.getTime()) ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : `Dans ${daysLeft} j`;
+}
