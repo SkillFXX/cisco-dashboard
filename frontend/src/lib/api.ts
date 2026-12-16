@@ -1,3 +1,4 @@
+import { sync } from "$lib/stores/sync.svelte";
 const API_BASE = (typeof window !== "undefined" && (window as any).__API_URL__) || import.meta.env?.VITE_API_URL || "http://localhost:8000/api";
 
 function getAuthHeader(): Record<string, string> {
@@ -30,6 +31,8 @@ async function fetchOrThrow(input: string, init?: RequestInit): Promise<Response
 		throw e;
 	}
 }
+
+const SYNC_PREFIXES = ["/dashboard/", "/scodoc/", "/moodle/", "/timetable", "/tasks"];
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
 	const headers: Record<string, string> = {
@@ -66,6 +69,9 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 		}
 		throw new Error(errMsg);
 	}
+
+	// Une lecture reussie des donnees = « mis a jour a l'instant » (affiche hors connexion)
+	if ((!options.method || options.method === "GET") && SYNC_PREFIXES.some((p) => endpoint.startsWith(p))) sync.mark();
 
 	if (res.status === 204) {
 		return {} as T;

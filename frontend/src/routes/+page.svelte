@@ -9,9 +9,8 @@
 	import DashboardTab from "$lib/components/tabs/DashboardTab.svelte";
 	import GradesTab from "$lib/components/tabs/GradesTab.svelte";
 	import TimetableTab from "$lib/components/tabs/TimetableTab.svelte";
-	import TasksTab from "$lib/components/tabs/TasksTab.svelte";
+	import HomeworkHub from "$lib/components/HomeworkHub.svelte";
 	import AbsencesTab from "$lib/components/tabs/AbsencesTab.svelte";
-	import ResourcesTab from "$lib/components/tabs/ResourcesTab.svelte";
 	import SettingsTab from "$lib/components/tabs/SettingsTab.svelte";
 	import AuthView from "$lib/components/AuthView.svelte";
 	import OpenSourceFooter from "$lib/components/OpenSourceFooter.svelte";
@@ -22,6 +21,7 @@
 	import AiChat from "$lib/components/AiChat.svelte";
 
 	let activeTab = $state("dashboard");
+	let homeworkSegment = $state<"todo" | "resources">("todo");
 	let isAddTaskOpen = $state(false);
 	let taskPrefill = $state<{ subject?: string; event_type?: string; due_date?: string } | null>(null);
 
@@ -61,7 +61,13 @@
 	onMount(async () => {
 		// Raccourcis de l'application installée (?tab=tasks)
 		const requested = new URLSearchParams(window.location.search).get("tab");
-		if (requested && TABS.includes(requested)) activeTab = requested;
+		if (requested && TABS.includes(requested)) {
+			// « Ressources » est maintenant un volet de « Devoirs »
+			if (requested === "resources") {
+				activeTab = "tasks";
+				homeworkSegment = "resources";
+			} else activeTab = requested;
+		}
 		await auth.init();
 	});
 
@@ -70,7 +76,10 @@
 		const refresh = () => (tasksRefreshTrigger += 1);
 		const goto = (e: Event) => {
 			const tab = (e as CustomEvent<string>).detail;
-			if (TABS.includes(tab)) activeTab = tab;
+			if (tab === "resources") {
+				activeTab = "tasks";
+				homeworkSegment = "resources";
+			} else if (TABS.includes(tab)) activeTab = tab;
 		};
 		// Retour du reseau : recharger les donnees des onglets (elles n'ont pas pu etre chargees hors connexion)
 		const reconnected = () => (dataVersion += 1);
@@ -104,7 +113,7 @@
 	{:else}
 		<div class="flex min-h-screen">
 			<!-- Fixed Left Sidebar matching mockup -->
-			<Sidebar bind:activeTab refreshKey={dataVersion} />
+			<Sidebar bind:activeTab />
 			<MobileNav bind:activeTab />
 
 			<!-- Main Area with Top Header -->
@@ -134,11 +143,8 @@
 						{/if}
 						{#if visited.has("tasks")}
 							<div class="tab-pane" class:hidden={activeTab !== "tasks"}>
-								<TasksTab {tasksRefreshTrigger} onOpenAddTask={openAddTask} />
+								<HomeworkHub bind:segment={homeworkSegment} {tasksRefreshTrigger} onOpenAddTask={openAddTask} onNavigate={(tab: string) => (activeTab = tab)} />
 							</div>
-						{/if}
-						{#if visited.has("resources")}
-							<div class="tab-pane" class:hidden={activeTab !== "resources"}><ResourcesTab onNavigate={(tab: string) => (activeTab = tab)} /></div>
 						{/if}
 						{#if visited.has("absences")}
 							<div class="tab-pane" class:hidden={activeTab !== "absences"}><AbsencesTab /></div>

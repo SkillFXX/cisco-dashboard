@@ -26,7 +26,7 @@
 >
 	{#if series.length > 1}
 		<div class="absolute top-3 right-3 bottom-12 w-[52%] pointer-events-none">
-			<Sparkline values={series} color="#0891b2" />
+			<Sparkline values={series} color="#2f6fed" />
 		</div>
 	{/if}
 	<span class="relative text-[11px] font-semibold uppercase tracking-wider text-muted">Moyenne générale</span>

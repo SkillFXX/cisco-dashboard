@@ -27,53 +27,59 @@
 /* ---------- Thème sombre (par défaut) ---------- */
 :root {
 	color-scheme: dark;
-	--app-bg: #0b0c11;
-	--app-card: #13141a;
-	--app-surface: #0e0f14;
-	--app-border: #22242e;
-	--app-hover: #191b23;
-	--app-raised: #23252f;
-	--app-raised2: #343746;
-	--fg: #f4f4f6;
-	--fg-muted: #a3a6b4;
-	--fg-subtle: #70738a;
+	--app-bg: #0f1115;
+	--app-card: #171a21;
+	--app-surface: #12151b;
+	--app-border: #262b35;
+	--app-hover: #1d2129;
+	--app-raised: #242934;
+	--app-raised2: #343b49;
+	--fg: #eceef2;
+	--fg-muted: #a1a8b6;
+	--fg-subtle: #8890a0;
+	/* Accent unique (bleu) : remplace l'ancienne teinte cyan dans toute l'interface */
+	--color-cyan-200: #cfdcff; --color-cyan-300: #a9c3ff; --color-cyan-400: #7ba3ff; --color-cyan-500: #5188f6;
+	--color-cyan-600: #2f6fed; --color-cyan-700: #2559c9; --color-cyan-900: #172a57; --color-cyan-950: #0f1a33;
 }
 
 /* ---------- Thème clair ---------- */
 :root[data-theme='light'] {
 	color-scheme: light;
-	--app-bg: #f4f5f8;
+	--app-bg: #f5f6f8;
 	--app-card: #ffffff;
-	--app-surface: #f1f3f7;
-	--app-border: #e2e5ec;
-	--app-hover: #f3f4f8;
-	--app-raised: #e8ebf1;
-	--app-raised2: #d9dde6;
-	--fg: #12141c;
-	--fg-muted: #4b5163;
-	--fg-subtle: #747a8c;
+	--app-surface: #f5f6f8;
+	--app-border: #e4e7ec;
+	--app-hover: #f0f2f6;
+	--app-raised: #eceef2;
+	--app-raised2: #dde1e8;
+	--fg: #14171f;
+	--fg-muted: #586070;
+	--fg-subtle: #687082;
+	--color-cyan-200: #2559c9; --color-cyan-300: #1d4ed8; --color-cyan-400: #1d4ed8; --color-cyan-500: #2f6fed;
+	--color-cyan-600: #2f6fed; --color-cyan-700: #2559c9; --color-cyan-900: #dbe6ff; --color-cyan-950: #e8f0fe;
 }
 
 /* ---------- Automatique : suit le système quand aucun thème n'est forcé ---------- */
 @media (prefers-color-scheme: light) {
 	:root:not([data-theme='dark']):not([data-theme='light']) {
 		color-scheme: light;
-		--app-bg: #f4f5f8;
+		--app-bg: #f5f6f8;
 		--app-card: #ffffff;
-		--app-surface: #f1f3f7;
-		--app-border: #e2e5ec;
-		--app-hover: #f3f4f8;
-		--app-raised: #e8ebf1;
-		--app-raised2: #d9dde6;
-		--fg: #12141c;
-		--fg-muted: #4b5163;
-		--fg-subtle: #747a8c;
+		--app-surface: #f5f6f8;
+		--app-border: #e4e7ec;
+		--app-hover: #f0f2f6;
+		--app-raised: #eceef2;
+		--app-raised2: #dde1e8;
+		--fg: #14171f;
+		--fg-muted: #586070;
+		--fg-subtle: #687082;
+		--color-cyan-200: #2559c9; --color-cyan-300: #1d4ed8; --color-cyan-400: #1d4ed8; --color-cyan-500: #2f6fed;
+		--color-cyan-600: #2f6fed; --color-cyan-700: #2559c9; --color-cyan-900: #dbe6ff; --color-cyan-950: #e8f0fe;
 	}
 }
 
 /* Textes colorés (nuances 300/400 pensées pour le sombre) : on les fonce en thème clair pour garder le contraste */
 :root[data-theme='light'] {
-	--color-cyan-300: #0e7490; --color-cyan-400: #0e7490;
 	--color-emerald-300: #047857; --color-emerald-400: #047857;
 	--color-rose-300: #be123c; --color-rose-400: #be123c; --color-rose-200: #9f1239;
 	--color-red-300: #b91c1c; --color-red-400: #b91c1c;
@@ -87,8 +93,7 @@
 }
 @media (prefers-color-scheme: light) {
 	:root:not([data-theme='dark']):not([data-theme='light']) {
-		--color-cyan-300: #0e7490; --color-cyan-400: #0e7490;
-		--color-emerald-300: #047857; --color-emerald-400: #047857;
+			--color-emerald-300: #047857; --color-emerald-400: #047857;
 		--color-rose-300: #be123c; --color-rose-400: #be123c; --color-rose-200: #9f1239;
 		--color-red-300: #b91c1c; --color-red-400: #b91c1c;
 		--color-amber-200: #92400e; --color-amber-300: #b45309; --color-amber-400: #b45309;

@@ -10,19 +10,17 @@
 		onOpenAddTask?: () => void;
 	} = $props();
 
-	const breadcrumbsMap: Record<string, { category: string; page: string }> = {
-		dashboard: { category: "Tableau de bord", page: "Vue d'ensemble" },
-		timetable: { category: "Emploi du temps", page: "Semaine" },
-		grades: { category: "Notes", page: "Relevé" },
-		tasks: { category: "Devoirs", page: "Échéances" },
-		resources: { category: "Ressources", page: "Cours Moodle" },
-		absences: { category: "Absences", page: "Bilan" },
-		settings: { category: "Paramètres", page: "Services" },
-		notifications: { category: "Notifications", page: "Alertes personnalisées" },
-		admin: { category: "Administration", page: "Utilisateurs & serveur" }
+	const TITLES: Record<string, string> = {
+		dashboard: "Accueil",
+		timetable: "Emploi du temps",
+		grades: "Notes",
+		tasks: "Devoirs",
+		absences: "Absences",
+		settings: "Paramètres",
+		notifications: "Notifications",
+		admin: "Administration"
 	};
-
-	let breadcrumb = $derived(breadcrumbsMap[activeTab] || { category: "Tableau de bord", page: "Vue d'ensemble" });
+	let pageTitle = $derived(TITLES[activeTab] ?? "Cisco Dashboard");
 
 	let userDisplayName = $derived(() => {
 		if (!auth.user) return "Étudiant";
@@ -46,55 +44,40 @@
 	});
 </script>
 
-<header class="h-14 md:h-16 px-4 md:px-6 border-b border-app-border bg-app-bg flex items-center justify-between sticky top-0 z-20">
-	<!-- Fil d'Ariane -->
-	<div class="flex items-center gap-2 text-xs min-w-0">
-		<img src="/icon.png" alt="" class="w-6 h-6 rounded-md object-contain md:hidden shrink-0" />
-		<span class="text-subtle font-medium hidden md:inline">{breadcrumb.category}</span>
-		<span class="text-subtle hidden md:inline">/</span>
-		<span class="text-fg font-semibold truncate">
-			<span class="md:hidden">{breadcrumb.category}</span><span class="hidden md:inline">{breadcrumb.page}</span>
-		</span>
+<header class="h-14 md:h-16 px-4 md:px-8 bg-app-bg flex items-center justify-between sticky top-0 z-20">
+	<div class="flex items-center gap-2.5 min-w-0 md:invisible">
+		<img src="/icon.png" alt="" class="w-6 h-6 rounded-md object-contain shrink-0 md:hidden" />
+		<span class="text-base font-bold text-fg truncate md:hidden">{pageTitle}</span>
 	</div>
 
-	<!-- Commandes a droite -->
 	<div class="flex items-center gap-2 md:gap-3 shrink-0">
-		<!-- Bouton ajout direct de devoir / DS -->
 		{#if onOpenAddTask}
 			<button
 				onclick={onOpenAddTask}
-				class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition-all cursor-pointer shadow-xs"
+				class="hidden md:flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-cyan-600 hover:bg-cyan-500 text-white text-[13px] font-semibold transition-colors cursor-pointer"
 			>
-				<Plus class="w-3.5 h-3.5" />
-				<span>Nouveau DS / Devoir</span>
+				<Plus class="w-4 h-4" />
+				<span>Ajouter un devoir</span>
 			</button>
 			<button
 				onclick={onOpenAddTask}
-				class="md:hidden flex items-center justify-center w-8 h-8 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer"
-				aria-label="Nouveau devoir"
+				class="md:hidden flex items-center justify-center w-9 h-9 rounded-full bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer"
+				aria-label="Ajouter un devoir"
 			>
-				<Plus class="w-4 h-4" />
+				<Plus class="w-[18px] h-[18px]" />
 			</button>
 		{/if}
 
-		<!-- Profil etudiant -->
-		<div class="flex items-center gap-2.5 pl-2 border-l border-app-border">
-			<div class="text-right hidden sm:block">
-				<div class="text-xs font-semibold text-fg leading-none">
-					{userDisplayName()}
-				</div>
+		{#if auth.user?.photo_base64}
+			<img
+				src={auth.user.photo_base64.startsWith("data:") ? auth.user.photo_base64 : `data:image/jpeg;base64,${auth.user.photo_base64}`}
+				alt={userDisplayName()}
+				class="w-9 h-9 rounded-full object-cover"
+			/>
+		{:else}
+			<div class="w-9 h-9 rounded-full bg-cyan-600/12 flex items-center justify-center text-[13px] font-bold text-cyan-400" aria-label={userDisplayName()}>
+				{userInitials()}
 			</div>
-			{#if auth.user?.photo_base64}
-				<img
-					src={auth.user.photo_base64.startsWith("data:") ? auth.user.photo_base64 : `data:image/jpeg;base64,${auth.user.photo_base64}`}
-					alt={userDisplayName()}
-					class="w-8 h-8 rounded-full object-cover border border-app-border shadow-sm"
-				/>
-			{:else}
-				<div class="w-8 h-8 rounded-full bg-app-card border border-app-border flex items-center justify-center text-xs font-bold text-cyan-400">
-					{userInitials()}
-				</div>
-			{/if}
-		</div>
+		{/if}
 	</div>
 </header>

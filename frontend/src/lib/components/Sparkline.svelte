@@ -4,7 +4,7 @@
 	let {
 		values,
 		invert = false,
-		color = "#22d3ee"
+		color = "#2f6fed"
 	}: { values: number[]; invert?: boolean; color?: string } = $props();
 
 	const uid = $props.id();

@@ -121,12 +121,12 @@
 			{:else if layout.promoCoords.length === 1}
 				<circle cx={layout.promoCoords[0].x} cy={layout.promoCoords[0].y} r="3" fill="currentColor" class="text-muted" />
 			{/if}
-			<path d={layout.path} fill="none" stroke="#0891b2" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+			<path d={layout.path} fill="none" stroke="#2f6fed" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
 			{#each layout.coords as c, i}
-				<circle cx={c.x} cy={c.y} r={hoverIndex === i ? 5 : layout.coords.length > 40 ? 0 : 3} fill="#0891b2" stroke="var(--app-card)" stroke-width="1.5" />
+				<circle cx={c.x} cy={c.y} r={hoverIndex === i ? 5 : layout.coords.length > 40 ? 0 : 3} fill="#2f6fed" stroke="var(--app-card)" stroke-width="1.5" />
 			{/each}
 			{#if shown}
-				<line x1={shown.x} x2={shown.x} y1={PAD.top} y2={H - PAD.bottom} stroke="#0891b2" stroke-opacity="0.35" stroke-dasharray="3 3" />
+				<line x1={shown.x} x2={shown.x} y1={PAD.top} y2={H - PAD.bottom} stroke="#2f6fed" stroke-opacity="0.35" stroke-dasharray="3 3" />
 			{/if}
 
 			<text x={PAD.left} y={H - 8} class="fill-subtle" font-size="15">{formatDay(points[0].day)}</text>

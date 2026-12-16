@@ -1,32 +1,25 @@
-import {
-	LayoutDashboard,
-	Calendar,
-	FileText,
-	GraduationCap,
-	Clock,
-	Settings,
-	Bell,
-	Library,
-	ShieldCheck
-} from "lucide-svelte";
+import { House, Calendar, GraduationCap, SquareCheckBig, Clock, Settings, Bell, ShieldCheck } from "lucide-svelte";
 
 export interface NavItem {
 	id: string;
 	label: string;
+	/** Libelle court (barre du bas sur mobile) */
+	short?: string;
 	icon: any;
 	adminOnly?: boolean;
-	/** Affiché dans la barre du bas sur mobile (sinon dans le menu « Plus ») */
+	/** Affiche dans la barre du bas sur mobile (sinon dans l'ecran « Plus ») */
 	primary?: boolean;
+	/** Phrase d'aide dans l'ecran « Plus » */
+	hint?: string;
 }
 
 export const navItems: NavItem[] = [
-	{ id: "dashboard", label: "Tableau de bord", icon: LayoutDashboard, primary: true },
-	{ id: "timetable", label: "Emploi du temps", icon: Calendar, primary: true },
-	{ id: "grades", label: "Notes", icon: FileText, primary: true },
-	{ id: "tasks", label: "Devoirs", icon: GraduationCap, primary: true },
-	{ id: "resources", label: "Ressources", icon: Library },
-	{ id: "absences", label: "Absences", icon: Clock },
-	{ id: "notifications", label: "Notifications", icon: Bell },
-	{ id: "settings", label: "Paramètres", icon: Settings },
-	{ id: "admin", label: "Administration", icon: ShieldCheck, adminOnly: true }
+	{ id: "dashboard", label: "Accueil", icon: House, primary: true },
+	{ id: "timetable", label: "Emploi du temps", short: "Planning", icon: Calendar, primary: true },
+	{ id: "grades", label: "Notes", icon: GraduationCap, primary: true },
+	{ id: "tasks", label: "Devoirs", icon: SquareCheckBig, primary: true, hint: "À faire et ressources Moodle" },
+	{ id: "absences", label: "Absences", icon: Clock, hint: "Bilan et justificatifs" },
+	{ id: "notifications", label: "Notifications", icon: Bell, hint: "Alertes personnalisées" },
+	{ id: "settings", label: "Paramètres", icon: Settings, hint: "Connexions, apparence, mode public, assistant" },
+	{ id: "admin", label: "Administration", icon: ShieldCheck, adminOnly: true, hint: "Utilisateurs et serveur" }
 ];
