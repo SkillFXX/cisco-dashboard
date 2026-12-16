@@ -2,6 +2,7 @@
 	import { onMount } from "svelte";
 	import Card from "../Card.svelte";
 	import Skeleton from "../Skeleton.svelte";
+	import Modal from "../Modal.svelte";
 	import { api } from "$lib/api";
 	import { formatDateFr } from "$lib/utils";
 	import {
@@ -165,128 +166,31 @@
 		{/if}
 	{/if}
 
-	<!-- Volet latéral de détail d'un créneau d'absence -->
-	{#if selectedAbsence}
-		<div class="fixed inset-0 z-50 flex justify-end">
-			<!-- Backdrop sombre pour fermer -->
-			<button
-				type="button"
-				aria-label="Fermer"
-				onclick={() => (selectedAbsence = null)}
-				class="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity cursor-pointer border-none"
-			></button>
-
-			<!-- Panneau tiroir latéral droit -->
-			<div
-				class="relative w-full max-w-md h-full bg-app-card border-l border-app-border shadow-2xl flex flex-col z-10 overflow-y-auto"
-			>
-				<!-- En-tête -->
-				<div class="flex items-center justify-between p-5 border-b border-app-border">
-					<div>
-						<h2 class="text-base font-bold text-fg">Détail de l'absence</h2>
-						<p class="text-xs text-muted mt-0.5">{formatDateFr(selectedAbsence.date)}</p>
-					</div>
-					<button
-						type="button"
-						onclick={() => (selectedAbsence = null)}
-						class="p-1.5 rounded-lg text-muted hover:text-fg hover:bg-fg/[0.05] transition-colors cursor-pointer"
-						aria-label="Fermer"
-					>
-						<X class="w-5 h-5" />
-					</button>
+	<!-- Détail d'une absence -->
+	<Modal bind:open={() => !!selectedAbsence, (v) => { if (!v) selectedAbsence = null; }} title="">
+		{#if selectedAbsence}
+			{@const a = selectedAbsence}
+			{@const late = a.type === "retard" || a.statut === "Retard"}
+			<div class="space-y-5">
+				<div class="pr-8">
+					<p class="text-sm font-semibold {late ? 'text-amber-400' : a.justifie ? 'text-muted' : 'text-red-400'}">{late ? "Retard" : a.justifie ? "Absence justifiée" : "Absence à justifier"}</p>
+					<h2 class="text-xl font-bold text-fg leading-snug mt-0.5">{a.matiere || "Module non précisé"}</h2>
 				</div>
 
-				<!-- Corps -->
-				<div class="p-6 space-y-6 flex-1">
-					<!-- Badge et titre de la matière -->
-					<div class="space-y-2">
-						<div>
-							{#if selectedAbsence.type === 'retard' || selectedAbsence.statut === 'Retard'}
-								<span class="rounded-md px-2 py-0.5 text-xs font-semibold bg-amber-600/15 text-amber-400">
-									Retard
-								</span>
-							{:else if selectedAbsence.justifie}
-								<span class="rounded-md px-2 py-0.5 text-xs font-semibold bg-emerald-600/15 text-emerald-400">
-									Absence Justifiée
-								</span>
-							{:else}
-								<span class="rounded-md px-2 py-0.5 text-xs font-semibold bg-rose-600/15 text-rose-400">
-									Absence Injustifiée
-								</span>
-							{/if}
-						</div>
+				<ul class="space-y-3 text-[15px] text-fg">
+					<li class="flex items-center gap-3"><Calendar class="w-[18px] h-[18px] text-subtle shrink-0" /><span class="capitalize">{formatFullDate(a.date)}</span></li>
+					<li class="flex items-center gap-3"><Clock class="w-[18px] h-[18px] text-subtle shrink-0" />{a.heure_debut} – {a.heure_fin}<span class="text-muted">· {formatDuration(a.duree_heures)}</span></li>
+					<li class="flex items-center gap-3"><UserIcon class="w-[18px] h-[18px] text-subtle shrink-0" />{a.enseignant || "Enseignant non renseigné"}</li>
+				</ul>
 
-						<h3 class="text-lg font-bold text-fg leading-snug">
-							{selectedAbsence.matiere || "Module non précisé"}
-						</h3>
-					</div>
-
-					<!-- Carte Informations sur le créneau -->
-					<div class="p-4 rounded-xl bg-app-surface border border-app-border space-y-3">
-						<div class="flex items-center justify-between text-xs">
-							<span class="text-muted flex items-center gap-1.5">
-								<Calendar class="w-4 h-4 text-cyan-400" />
-								<span>Date</span>
-							</span>
-							<span class="font-bold text-fg capitalize">
-								{formatFullDate(selectedAbsence.date)}
-							</span>
-						</div>
-
-						<div class="flex items-center justify-between text-xs pt-2 border-t border-app-border">
-							<span class="text-muted flex items-center gap-1.5">
-								<Clock class="w-4 h-4 text-cyan-400" />
-								<span>Créneau horaire</span>
-							</span>
-							<span class="font-bold text-fg">
-								{selectedAbsence.heure_debut} à {selectedAbsence.heure_fin}
-							</span>
-						</div>
-
-						<div class="flex items-center justify-between text-xs pt-2 border-t border-app-border">
-							<span class="text-muted">Durée décomptée</span>
-							<span class="font-bold text-fg">
-								{formatDuration(selectedAbsence.duree_heures)} ({selectedAbsence.duree_heures} h)
-							</span>
-						</div>
-
-						<div class="flex items-center justify-between text-xs pt-2 border-t border-app-border">
-							<span class="text-muted flex items-center gap-1.5">
-								<UserIcon class="w-4 h-4 text-cyan-400" />
-								<span>Enseignant</span>
-							</span>
-							<span class="font-bold text-fg">
-								{selectedAbsence.enseignant || "Non renseigné"}
-							</span>
-						</div>
-					</div>
-
-					<!-- Démarche administrative / Statut ScoDoc -->
-					<div class="p-4 rounded-xl bg-app-surface border border-app-border space-y-2">
-						<div class="flex items-center gap-2">
-							{#if selectedAbsence.justifie}
-								<CheckCircle2 class="w-4 h-4 text-emerald-400" />
-								<h4 class="text-xs font-bold text-fg uppercase tracking-wider">
-									Justificatif validé
-								</h4>
-							{:else}
-								<AlertCircle class="w-4 h-4 text-rose-400" />
-								<h4 class="text-xs font-bold text-fg uppercase tracking-wider">
-									Justificatif en attente ou manquant
-								</h4>
-							{/if}
-						</div>
-
-						<p class="text-xs text-muted leading-relaxed">
-							{#if selectedAbsence.justifie}
-								Ce créneau d'absence a été officiellement régularisé sur ScoDoc par l'équipe pédagogique ou le secrétariat.
-							{:else}
-								Cette absence est comptabilisée comme non justifiée. Pour la faire justifier, remettez votre certificat médical ou justificatif officiel au secrétariat de votre département dans le délai prévu par le règlement de votre IUT.
-							{/if}
-						</p>
-					</div>
-				</div>
+				<p class="rounded-xl bg-app-surface p-4 text-sm text-muted leading-relaxed">
+					{#if a.justifie}
+						Ce créneau a été régularisé sur ScoDoc par l'équipe pédagogique ou le secrétariat.
+					{:else}
+						Cette absence est comptée comme non justifiée. Pour la faire justifier, remettez un certificat médical ou un justificatif officiel au secrétariat de votre département, dans le délai prévu par le règlement de votre IUT.
+					{/if}
+				</p>
 			</div>
-		</div>
-	{/if}
+		{/if}
+	</Modal>
 </div>

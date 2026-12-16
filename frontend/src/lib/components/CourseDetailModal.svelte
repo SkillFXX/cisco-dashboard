@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { Clock, MapPin, User as UserIcon, Users, Plus, CalendarClock } from "lucide-svelte";
+	import { Clock, MapPin, User as UserIcon, Users, Plus } from "lucide-svelte";
 	import { api } from "$lib/api";
-	import { getCourseBadgeStyle, getCourseTypeLabel } from "$lib/utils";
+	import { subjectColor } from "$lib/utils";
 	import Modal from "./Modal.svelte";
 
 	let {
@@ -20,7 +20,6 @@
 	let fetchedEvents = $state<any[] | null>(null);
 	let loadingEvents = $state(false);
 
-	// Repli sur l'API (cache serveur) quand le parent ne fournit pas la liste des cours.
 	async function toggleUpcoming() {
 		showUpcoming = !showUpcoming;
 		if (showUpcoming && !events && !fetchedEvents) {
@@ -53,104 +52,64 @@
 		return new Date(y, m - 1, d, 12).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 	}
 
+	function fullDate(iso: string): string {
+		if (!iso) return "";
+		const [y, m, d] = iso.split("-").map(Number);
+		return new Date(y, m - 1, d, 12).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase());
+	}
+
 	function addTask() {
 		open = false;
 		onAddTask?.(course);
 	}
-
-	function formatDateFullFr(isoDate: string): string {
-		if (!isoDate) return "";
-		try {
-			const [y, m, d] = isoDate.split("-").map(Number);
-			const date = new Date(y, m - 1, d, 12, 0, 0);
-			return date.toLocaleDateString("fr-FR", {
-				weekday: "long",
-				day: "numeric",
-				month: "long",
-				year: "numeric"
-			});
-		} catch {
-			return isoDate;
-		}
-	}
 </script>
 
-<Modal bind:open={open} title="" class="max-w-md">
+<Modal bind:open title="">
 	{#if course}
 		<div class="space-y-5">
-			<div class="space-y-1.5">
-				<div class="flex items-center gap-2 flex-wrap">
-					<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md {getCourseBadgeStyle(course.type)}">
-						{getCourseTypeLabel(course.type)}
-					</span>
-					{#if course.is_current}
-						<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-cyan-600/15 text-cyan-400">En cours</span>
-					{/if}
+			<div class="flex gap-3 pr-8">
+				<span class="w-1 self-stretch rounded-full shrink-0" style="background:{subjectColor(course.title)}"></span>
+				<div class="min-w-0">
+					<h2 class="text-xl font-bold text-fg leading-snug">{course.title}</h2>
+					<p class="text-sm text-muted mt-0.5">{[course.type, fullDate(course.date)].filter(Boolean).join(" · ")}{course.is_current ? " · En cours" : ""}</p>
 				</div>
-				<h2 class="text-base font-bold text-fg leading-snug">{course.title}</h2>
-				<p class="text-xs text-muted capitalize">{formatDateFullFr(course.date)}</p>
 			</div>
 
-			<dl class="divide-y divide-app-border text-xs border-y border-app-border">
-				<div class="flex items-start gap-3 py-2.5">
-					<Clock class="w-4 h-4 text-subtle mt-0.5 shrink-0" />
-					<dt class="sr-only">Horaires</dt>
-					<dd class="text-fg font-medium">{course.start_time} – {course.end_time} <span class="text-muted font-normal">· {course.duration_minutes} min</span></dd>
-				</div>
-				<div class="flex items-start gap-3 py-2.5">
-					<MapPin class="w-4 h-4 text-subtle mt-0.5 shrink-0" />
-					<dt class="sr-only">Salle</dt>
-					<dd class="text-fg font-medium">{course.location || "Salle non précisée"}</dd>
-				</div>
-				<div class="flex items-start gap-3 py-2.5">
-					<UserIcon class="w-4 h-4 text-subtle mt-0.5 shrink-0" />
-					<dt class="sr-only">Enseignant</dt>
-					<dd class="text-fg font-medium break-words">{course.teacher || "Enseignant non précisé"}</dd>
-				</div>
-				<div class="flex items-start gap-3 py-2.5">
-					<Users class="w-4 h-4 text-subtle mt-0.5 shrink-0" />
-					<dt class="sr-only">Groupe</dt>
-					<dd class="text-fg font-medium break-words">{course.group || "Promotion"}</dd>
-				</div>
-			</dl>
+			<ul class="space-y-3 text-[15px] text-fg">
+				<li class="flex items-center gap-3"><Clock class="w-[18px] h-[18px] text-subtle shrink-0" />{course.start_time} – {course.end_time}<span class="text-muted">· {course.duration_minutes} min</span></li>
+				<li class="flex items-center gap-3"><MapPin class="w-[18px] h-[18px] text-subtle shrink-0" />{course.location || "Salle non précisée"}</li>
+				<li class="flex items-center gap-3"><UserIcon class="w-[18px] h-[18px] text-subtle shrink-0" />{course.teacher || "Enseignant non précisé"}</li>
+				{#if course.group}<li class="flex items-center gap-3"><Users class="w-[18px] h-[18px] text-subtle shrink-0" />{course.group}</li>{/if}
+			</ul>
 
-			<div class="flex flex-wrap gap-2">
-				{#if onAddTask}
-					<button
-						type="button"
-						onclick={addTask}
-						class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-semibold text-white transition-colors cursor-pointer"
-					>
-						<Plus class="w-3.5 h-3.5" /> Ajouter un devoir
-					</button>
-				{/if}
-				<button
-					type="button"
-					onclick={toggleUpcoming}
-					aria-expanded={showUpcoming}
-					class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-app-raised hover:bg-app-raised2 text-xs font-semibold text-fg transition-colors cursor-pointer"
-				>
-					<CalendarClock class="w-3.5 h-3.5 text-subtle" /> Prochaines séances
+			{#if onAddTask}
+				<button type="button" onclick={addTask} class="w-full flex items-center justify-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold py-3 cursor-pointer transition-colors">
+					<Plus class="w-4 h-4" /> Ajouter un devoir pour ce cours
 				</button>
-			</div>
-
-			{#if showUpcoming}
-				<div class="divide-y divide-app-border text-xs">
-					{#if loadingEvents}
-						<p class="py-2 text-muted">Chargement…</p>
-					{:else if upcoming().length === 0}
-						<p class="py-2 text-muted">Aucune autre séance prévue pour ce cours.</p>
-					{:else}
-						{#each upcoming() as s}
-							<div class="flex items-center gap-3 py-2">
-								<div class="w-24 shrink-0 font-semibold text-fg capitalize">{shortDate(s.date)}</div>
-								<div class="text-muted shrink-0">{s.start_time} – {s.end_time}</div>
-								<div class="text-subtle truncate">{s.location}</div>
-							</div>
-						{/each}
-					{/if}
-				</div>
 			{/if}
+
+			<div>
+				<button type="button" onclick={toggleUpcoming} aria-expanded={showUpcoming} class="text-sm font-medium text-cyan-400 cursor-pointer">
+					{showUpcoming ? "Masquer les prochaines séances" : "Voir les prochaines séances"}
+				</button>
+				{#if showUpcoming}
+					<ul class="mt-2 divide-y divide-app-border text-sm">
+						{#if loadingEvents}
+							<li class="py-2 text-muted">Chargement…</li>
+						{:else if upcoming().length === 0}
+							<li class="py-2 text-muted">Aucune autre séance prévue pour ce cours.</li>
+						{:else}
+							{#each upcoming() as s}
+								<li class="flex items-center gap-3 py-2">
+									<span class="w-24 shrink-0 font-semibold text-fg capitalize">{shortDate(s.date)}</span>
+									<span class="text-muted shrink-0">{s.start_time} – {s.end_time}</span>
+									<span class="text-subtle truncate">{s.location}</span>
+								</li>
+							{/each}
+						{/if}
+					</ul>
+				{/if}
+			</div>
 		</div>
 	{/if}
 </Modal>

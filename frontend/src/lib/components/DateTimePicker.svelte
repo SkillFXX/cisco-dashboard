@@ -67,19 +67,19 @@
 		{id}
 		type="button"
 		onclick={() => (isOpen = !isOpen)}
-		class="w-full flex items-center gap-2 rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-left text-fg hover:border-app-border focus:border-cyan-500 focus:outline-none cursor-pointer"
+		class="w-full flex items-center gap-2.5 rounded-xl border border-app-border bg-app-surface px-4 py-3 text-base text-left text-fg focus:border-cyan-500 focus:outline-none cursor-pointer"
 	>
-		<Calendar class="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+		<Calendar class="w-[18px] h-[18px] text-cyan-400 shrink-0" />
 		<span class="truncate capitalize-first">{label}</span>
 	</button>
 
 	{#if isOpen}
-		<div class="mt-2 rounded-lg border border-app-border bg-app-card p-3 space-y-3">
+		<div class="mt-2 rounded-2xl border border-app-border bg-app-surface p-3 space-y-3">
 			<div class="flex items-center justify-between">
 				<button type="button" onclick={() => shiftMonth(-1)} class="p-1 rounded-md hover:bg-fg/[0.06] text-muted cursor-pointer" aria-label="Mois précédent">
 					<ChevronLeft class="w-4 h-4" />
 				</button>
-				<span class="text-xs font-semibold text-fg">{MONTHS[viewMonth]} {viewYear}</span>
+				<span class="text-sm font-semibold text-fg">{MONTHS[viewMonth]} {viewYear}</span>
 				<button type="button" onclick={() => shiftMonth(1)} class="p-1 rounded-md hover:bg-fg/[0.06] text-muted cursor-pointer" aria-label="Mois suivant">
 					<ChevronRight class="w-4 h-4" />
 				</button>
@@ -97,7 +97,7 @@
 						<button
 							type="button"
 							onclick={() => pickDay(day)}
-							class="aspect-square rounded-md text-xs transition-colors cursor-pointer {key === datePart ? 'bg-cyan-600 text-white font-semibold' : key === todayKey ? 'border border-cyan-500/60 text-cyan-300 hover:bg-fg/[0.06]' : 'text-fg hover:bg-fg/[0.06]'}"
+							class="aspect-square rounded-lg text-sm transition-colors cursor-pointer {key === datePart ? 'bg-cyan-600 text-white font-semibold' : key === todayKey ? 'border border-cyan-500/60 text-cyan-400 hover:bg-app-hover' : 'text-fg hover:bg-app-hover'}"
 						>
 							{day}
 						</button>
@@ -106,16 +106,16 @@
 			</div>
 
 			<div class="flex items-center justify-between gap-2 pt-2 border-t border-app-border">
-				<label class="flex items-center gap-2 text-xs text-muted">
+				<label class="flex items-center gap-2 text-sm text-muted">
 					Heure
 					<input
 						type="time"
 						value={timePart}
 						oninput={setTime}
-						class="rounded-lg border border-app-border bg-app-surface px-2 py-1 text-xs text-fg focus:border-cyan-500 focus:outline-none"
+						class="rounded-lg border border-app-border bg-app-card px-2 py-1.5 text-sm text-fg focus:border-cyan-500 focus:outline-none"
 					/>
 				</label>
-				<button type="button" onclick={() => (isOpen = false)} class="px-3 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold cursor-pointer">
+				<button type="button" onclick={() => (isOpen = false)} class="px-4 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold cursor-pointer">
 					OK
 				</button>
 			</div>

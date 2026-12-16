@@ -134,7 +134,7 @@
 	{:else}
 		<section
 			aria-label="Assistant IA"
-			class="fixed z-40 right-4 bottom-20 md:right-6 md:bottom-6 w-[calc(100vw-2rem)] sm:w-96 h-[min(34rem,calc(100dvh-7rem))] rounded-xl border border-app-border bg-app-card shadow-2xl flex flex-col overflow-hidden"
+			class="fixed z-40 right-4 bottom-20 md:right-6 md:bottom-6 w-[calc(100vw-2rem)] sm:w-96 h-[min(34rem,calc(100dvh-7rem))] rounded-2xl border border-app-border bg-app-card shadow-xl flex flex-col overflow-hidden"
 		>
 			<header class="flex items-center justify-between gap-2 px-4 py-3 border-b border-app-border">
 				<div class="flex items-center gap-2 text-sm font-bold text-fg">
@@ -153,12 +153,12 @@
 				</div>
 			</header>
 
-			<div bind:this={scroller} class="flex-1 overflow-y-auto px-4 py-3 space-y-3 text-xs leading-relaxed">
+			<div bind:this={scroller} class="flex-1 overflow-y-auto px-4 py-3 space-y-3 text-sm leading-relaxed">
 				{#if messages.length === 0}
 					<p class="text-muted">Posez une question sur vos cours, devoirs, notes ou absences, ou demandez-moi d'ajouter un devoir.</p>
 					<div class="flex flex-col items-start gap-1.5 pt-1">
 						{#each SUGGESTIONS as s}
-							<button type="button" onclick={() => send(s)} class="text-left rounded-lg bg-app-raised hover:bg-app-raised2 px-3 py-1.5 text-fg cursor-pointer transition-colors">{s}</button>
+							<button type="button" onclick={() => send(s)} class="text-left rounded-xl bg-app-raised hover:bg-app-raised2 px-3.5 py-2 text-fg cursor-pointer transition-colors">{s}</button>
 						{/each}
 					</div>
 				{/if}
@@ -166,7 +166,7 @@
 				{#each messages as m}
 					{#if m.role === "user"}
 						<div class="flex justify-end">
-							<div class="max-w-[85%] rounded-lg bg-cyan-600/15 text-fg px-3 py-2 whitespace-pre-wrap break-words">{m.content}</div>
+							<div class="max-w-[85%] rounded-2xl bg-cyan-600/12 text-fg px-3.5 py-2 whitespace-pre-wrap break-words">{m.content}</div>
 						</div>
 					{:else}
 						<div class="text-fg break-words space-y-1">{@html render(m.content)}</div>
@@ -199,13 +199,13 @@
 					maxlength="500"
 					placeholder="Votre question…"
 					aria-label="Votre question"
-					class="flex-1 resize-none max-h-24 rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
+					class="flex-1 resize-none max-h-24 rounded-xl border border-app-border bg-app-surface px-3.5 py-2.5 text-sm text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
 				></textarea>
 				<button
 					type="submit"
 					disabled={loading || !input.trim()}
 					aria-label="Envoyer"
-					class="w-9 h-9 shrink-0 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white flex items-center justify-center cursor-pointer"
+					class="w-10 h-10 shrink-0 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white flex items-center justify-center cursor-pointer"
 				>
 					<Send class="w-4 h-4" />
 				</button>

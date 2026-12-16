@@ -157,7 +157,7 @@
 		return `Chaque jour à ${String(p.hour).padStart(2, "0")}h, échéances des ${p.days_ahead} prochains jours`;
 	}
 
-	const inputClass = "w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none";
+	const inputClass = "w-full rounded-xl border border-app-border bg-app-surface px-4 py-3 text-base text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none";
 </script>
 
 <div class="space-y-6 max-w-3xl min-w-0">
@@ -230,14 +230,14 @@
 	{#if editing && overview}
 		<form onsubmit={saveRule} class="space-y-5">
 			<fieldset>
-				<legend class="block text-xs font-medium text-muted mb-1">Quand être prévenu ?</legend>
+				<legend class="block text-sm font-medium text-fg mb-1.5">Quand être prévenu ?</legend>
 				<div class="divide-y divide-app-border">
 					{#each TRIGGERS as t}
 						<label class="flex items-start gap-3 py-2.5 cursor-pointer">
 							<input type="radio" name="trigger" checked={editing.trigger === t.id} onchange={() => setTrigger(t.id)} class="mt-0.5 accent-cyan-500" />
 							<span>
-								<span class="block text-xs font-semibold text-fg">{t.label}</span>
-								<span class="block text-[11px] text-muted">{t.hint}</span>
+								<span class="block text-[15px] font-semibold text-fg">{t.label}</span>
+								<span class="block text-[13px] text-muted">{t.hint}</span>
 							</span>
 						</label>
 					{/each}
@@ -245,108 +245,105 @@
 			</fieldset>
 
 			<div>
-				<label for="n-name" class="block text-xs font-medium text-muted mb-1">Nom</label>
+				<label for="n-name" class="block text-sm font-medium text-fg mb-1.5">Nom</label>
 				<input id="n-name" type="text" bind:value={editing.name} required maxlength="100" class={inputClass} placeholder="Ex : Rappel DS la veille" />
 			</div>
 
 			{#if editing.trigger === "deadline"}
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 					<div>
-						<label for="n-hours" class="block text-xs font-medium text-muted mb-1">Prévenir combien d'heures avant ?</label>
+						<label for="n-hours" class="block text-sm font-medium text-fg mb-1.5">Prévenir combien d'heures avant ?</label>
 						<div class="flex gap-2">
 							<input id="n-hours" type="number" min="1" max="720" bind:value={editing.params.hours_before} required class={inputClass} />
 							<div class="flex gap-1 shrink-0">
 								{#each [[2, "2 h"], [24, "1 j"], [72, "3 j"]] as [h, label]}
-									<button type="button" onclick={() => (editing!.params.hours_before = h)} class="px-2 rounded-lg bg-app-raised hover:bg-app-raised2 text-[11px] text-muted hover:text-fg cursor-pointer">{label}</button>
+									<button type="button" onclick={() => (editing!.params.hours_before = h)} class="px-3 rounded-xl bg-app-raised hover:bg-app-raised2 text-sm text-muted hover:text-fg cursor-pointer">{label}</button>
 								{/each}
 							</div>
 						</div>
 					</div>
 					<div>
-						<span class="block text-xs font-medium text-muted mb-1">Types concernés (vide = tous)</span>
+						<span class="block text-sm font-medium text-fg mb-1.5">Types concernés (vide = tous)</span>
 						<div class="flex flex-wrap gap-1.5">
 							{#each CATEGORIES as c}
 								<button
 									type="button"
 									onclick={() => (editing!.params.categories = toggleIn(editing!.params.categories, c.id))}
-									class="px-2.5 py-1.5 rounded-lg text-xs cursor-pointer {editing.params.categories.includes(c.id) ? 'bg-cyan-600/15 text-cyan-400 font-semibold' : 'bg-app-raised text-muted'}"
+									class="px-3.5 py-2 rounded-xl text-sm cursor-pointer {editing.params.categories.includes(c.id) ? 'bg-cyan-600/15 text-cyan-400 font-semibold' : 'bg-app-raised text-muted'}"
 								>{c.label}</button>
 							{/each}
 						</div>
 					</div>
 				</div>
-				<label class="flex items-center gap-2 text-xs text-muted cursor-pointer">
+				<label class="flex items-center gap-2.5 text-sm text-muted cursor-pointer">
 					<input type="checkbox" bind:checked={editing.params.include_done} class="accent-cyan-500" />
 					Me prévenir même si le devoir est déjà marqué comme fait
 				</label>
 			{:else if editing.trigger === "daily_digest"}
 				<div class="grid grid-cols-2 gap-3">
 					<div>
-						<label for="n-hour" class="block text-xs font-medium text-muted mb-1">Heure d'envoi</label>
+						<label for="n-hour" class="block text-sm font-medium text-fg mb-1.5">Heure d'envoi</label>
 						<select id="n-hour" bind:value={editing.params.hour} class={inputClass}>
 							{#each Array(24) as _, h}<option value={h}>{String(h).padStart(2, "0")}h00</option>{/each}
 						</select>
 					</div>
 					<div>
-						<label for="n-days" class="block text-xs font-medium text-muted mb-1">Échéances des … prochains jours</label>
+						<label for="n-days" class="block text-sm font-medium text-fg mb-1.5">Échéances des … prochains jours</label>
 						<input id="n-days" type="number" min="1" max="14" bind:value={editing.params.days_ahead} required class={inputClass} />
 					</div>
 				</div>
-				<label class="flex items-center gap-2 text-xs text-muted cursor-pointer">
+				<label class="flex items-center gap-2.5 text-sm text-muted cursor-pointer">
 					<input type="checkbox" bind:checked={editing.params.include_done} class="accent-cyan-500" />
 					Inclure les devoirs déjà faits
 				</label>
 			{:else if editing.trigger === "new_week"}
 				<div class="grid grid-cols-2 gap-3">
 					<div>
-						<label for="n-day" class="block text-xs font-medium text-muted mb-1">Jour d'envoi</label>
+						<label for="n-day" class="block text-sm font-medium text-fg mb-1.5">Jour d'envoi</label>
 						<select id="n-day" bind:value={editing.params.day} class={inputClass}>
 							{#each DAYS as d, i}<option value={i}>{d}</option>{/each}
 						</select>
 					</div>
 					<div>
-						<label for="n-wk-hour" class="block text-xs font-medium text-muted mb-1">Heure d'envoi</label>
+						<label for="n-wk-hour" class="block text-sm font-medium text-fg mb-1.5">Heure d'envoi</label>
 						<select id="n-wk-hour" bind:value={editing.params.hour} class={inputClass}>
 							{#each Array(24) as _, h}<option value={h}>{String(h).padStart(2, "0")}h00</option>{/each}
 						</select>
 					</div>
 				</div>
-				<p class="text-[11px] text-subtle">Nécessite un lien d'emploi du temps dans les Paramètres. L'image est envoyée une seule fois par semaine.</p>
+				<p class="text-[13px] text-subtle">Nécessite un lien d'emploi du temps dans les Paramètres. L'image est envoyée une seule fois par semaine.</p>
 			{/if}
 
 			<div>
-				<span class="block text-xs font-medium text-muted mb-1">Envoyer par</span>
+				<span class="block text-sm font-medium text-fg mb-1.5">Envoyer par</span>
 				<div class="flex flex-wrap gap-2">
 					<button
 						type="button"
 						disabled={!overview.email_available}
 						onclick={() => (editing!.channels = toggleIn(editing!.channels, "email"))}
-						class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs disabled:opacity-40 cursor-pointer {editing.channels.includes('email') ? 'bg-cyan-600/15 text-cyan-400 font-semibold' : 'bg-app-raised text-muted'}"
+						class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm disabled:opacity-40 cursor-pointer {editing.channels.includes('email') ? 'bg-cyan-600/15 text-cyan-400 font-semibold' : 'bg-app-raised text-muted'}"
 					><Mail class="w-3.5 h-3.5" />Email</button>
 					<button
 						type="button"
 						disabled={!overview.webhook_configured}
 						onclick={() => (editing!.channels = toggleIn(editing!.channels, "webhook"))}
-						class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs disabled:opacity-40 cursor-pointer {editing.channels.includes('webhook') ? 'bg-cyan-600/15 text-cyan-400 font-semibold' : 'bg-app-raised text-muted'}"
+						class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm disabled:opacity-40 cursor-pointer {editing.channels.includes('webhook') ? 'bg-cyan-600/15 text-cyan-400 font-semibold' : 'bg-app-raised text-muted'}"
 					><Webhook class="w-3.5 h-3.5" />Discord</button>
 				</div>
 				{#if !overview.email_available || !overview.webhook_configured}
-					<p class="text-[11px] text-subtle mt-1.5">
+					<p class="text-[13px] text-subtle mt-1.5">
 						{#if !overview.webhook_configured}Le webhook Discord se configure dans les Paramètres. {/if}{#if !overview.email_available}L'email nécessite un serveur SMTP configuré par l'administrateur.{/if}
 					</p>
 				{/if}
 			</div>
 
 			{#if error}
-				<p class="text-xs text-red-400">{error}</p>
+				<p class="text-sm text-red-400" role="alert">{error}</p>
 			{/if}
 
-			<div class="flex justify-end gap-2 pt-3 border-t border-app-border">
-				<button type="button" onclick={() => (modalOpen = false)} class="px-3.5 py-1.5 rounded-lg bg-app-raised hover:bg-app-raised2 text-xs font-medium text-muted cursor-pointer">Annuler</button>
-				<button type="submit" disabled={isSavingRule} class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold cursor-pointer">
-					{isSavingRule ? "Enregistrement..." : "Enregistrer"}
-				</button>
-			</div>
+			<button type="submit" disabled={isSavingRule} class="w-full rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-60 text-white font-semibold py-3 cursor-pointer transition-colors">
+				{isSavingRule ? "Enregistrement…" : "Enregistrer"}
+			</button>
 		</form>
 	{/if}
 </Modal>

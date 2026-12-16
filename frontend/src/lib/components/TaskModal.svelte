@@ -1,6 +1,5 @@
 <script lang="ts">
 	import Modal from "./Modal.svelte";
-	import Button from "./Button.svelte";
 	import DateTimePicker from "./DateTimePicker.svelte";
 	import { api } from "$lib/api";
 
@@ -120,102 +119,77 @@
 	}
 </script>
 
-<Modal
-	bind:open
-	title={task ? "Modifier le devoir" : "Ajouter un devoir"}
-	description={task ? "Modifiez les informations de ce devoir." : "Planifiez vos devoirs, contrôles ou rappels."}
->
-	<form onsubmit={handleSubmit} class="space-y-4">
+<Modal bind:open title={task ? "Modifier le devoir" : "Nouveau devoir"}>
+	<form onsubmit={handleSubmit} class="space-y-5">
 		{#if error}
-			<div class="rounded-lg bg-red-600/20 p-3 text-xs text-red-300 font-medium">
-				{error}
-			</div>
+			<p class="rounded-xl bg-red-600/15 p-3 text-sm text-red-400" role="alert">{error}</p>
 		{/if}
 
 		<div>
-			<label for="task-type" class="block text-xs font-medium text-muted mb-1.5">Catégorie</label>
-			<div class="grid grid-cols-4 gap-2">
-				{#each [
-					{ id: 'ds', label: 'DS' },
-					{ id: 'dm', label: 'DM' },
-					{ id: 'tp', label: 'TP' },
-					{ id: 'todo', label: 'Autres' }
-				] as item}
+			<label for="task-title" class="sr-only">Titre</label>
+			<input
+				id="task-title"
+				type="text"
+				bind:value={title}
+				placeholder="Titre (ex. DS Routage OSPF)"
+				required
+				class="w-full rounded-xl border border-app-border bg-app-surface px-4 py-3 text-base text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
+			/>
+		</div>
+
+		<div>
+			<label for="task-date" class="block text-sm font-medium text-fg mb-1.5">Pour quand ?</label>
+			<DateTimePicker id="task-date" bind:value={due_date} />
+		</div>
+
+		<div>
+			<label for="task-subject" class="block text-sm font-medium text-fg mb-1.5">Matière <span class="font-normal text-subtle">(facultatif)</span></label>
+			<input
+				id="task-subject"
+				type="text"
+				list="task-subject-list"
+				maxlength="100"
+				bind:value={subject}
+				placeholder="Choisir ou saisir une matière"
+				class="w-full rounded-xl border border-app-border bg-app-surface px-4 py-3 text-base text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
+			/>
+			<datalist id="task-subject-list">
+				{#each subjectsList as sub}<option value={sub}></option>{/each}
+			</datalist>
+		</div>
+
+		<div>
+			<span class="block text-sm font-medium text-fg mb-1.5">Type</span>
+			<div class="flex gap-1.5" role="radiogroup" aria-label="Type de devoir">
+				{#each [{ id: "ds", label: "DS" }, { id: "dm", label: "DM" }, { id: "tp", label: "TP" }, { id: "todo", label: "Autre" }] as item}
 					<button
 						type="button"
+						role="radio"
+						aria-checked={event_type === item.id}
 						onclick={() => (event_type = item.id)}
-						class="rounded-lg px-2 py-2 text-xs font-medium text-center transition-all cursor-pointer {event_type === item.id ? 'bg-fg/[0.08] text-fg font-semibold shadow-xs' : 'border border-app-border bg-app-surface text-muted hover:text-fg hover:bg-fg/[0.03]'}"
-					>
-						{item.label}
-					</button>
+						class="flex-1 rounded-xl py-2.5 text-sm font-medium cursor-pointer transition-colors {event_type === item.id ? 'bg-cyan-600/12 text-cyan-400 font-semibold' : 'bg-app-surface text-muted hover:text-fg'}"
+					>{item.label}</button>
 				{/each}
 			</div>
 		</div>
 
 		<div>
-			<label for="task-title" class="block text-xs font-medium text-muted mb-1">Titre de l'épreuve / tâche *</label>
-			<input
-				id="task-title"
-				type="text"
-				bind:value={title}
-				placeholder="Ex: DS 2 - Routage OSPF & Adressage VLSM"
-				required
-				class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-			/>
-		</div>
-
-		<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-			<div>
-				<label for="task-subject" class="block text-xs font-medium text-muted mb-1">Matière associée</label>
-				<input
-					id="task-subject"
-					type="text"
-					list="task-subject-list"
-					maxlength="100"
-					bind:value={subject}
-					placeholder="Choisir ou saisir une matière"
-					class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-				/>
-				<datalist id="task-subject-list">
-					{#each subjectsList as sub}
-						<option value={sub}></option>
-					{/each}
-				</datalist>
-			</div>
-
-			<div>
-				<label for="task-date" class="block text-xs font-medium text-muted mb-1">Date et heure limite *</label>
-				<DateTimePicker id="task-date" bind:value={due_date} />
-			</div>
-		</div>
-
-		<div>
-			<label for="task-desc" class="block text-xs font-medium text-muted mb-1">Consignes ou notes (facultatif)</label>
+			<label for="task-desc" class="block text-sm font-medium text-fg mb-1.5">Notes <span class="font-normal text-subtle">(facultatif)</span></label>
 			<textarea
 				id="task-desc"
 				bind:value={description}
-				rows="3"
-				placeholder="Chapitres à réviser, calculatrice autorisée, salle de l'examen..."
-				class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none resize-none"
+				rows="2"
+				placeholder="Chapitres à réviser, consignes…"
+				class="w-full rounded-xl border border-app-border bg-app-surface px-4 py-3 text-base text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none resize-none"
 			></textarea>
 		</div>
 
-		<div class="flex justify-end gap-2 pt-2 border-t border-app-border">
-			<button
-				type="button"
-				onclick={() => (open = false)}
-				disabled={isSubmitting}
-				class="px-3.5 py-1.5 rounded-lg border border-app-border bg-app-surface hover:bg-fg/[0.04] text-xs font-medium text-muted transition-colors cursor-pointer"
-			>
-				Annuler
-			</button>
-			<button
-				type="submit"
-				disabled={isSubmitting}
-				class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition-all cursor-pointer shadow-xs"
-			>
-				{isSubmitting ? "Enregistrement..." : (task ? "Enregistrer les modifications" : "Enregistrer le devoir")}
-			</button>
-		</div>
+		<button
+			type="submit"
+			disabled={isSubmitting}
+			class="w-full rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-60 text-white font-semibold py-3 cursor-pointer transition-colors"
+		>
+			{isSubmitting ? "Enregistrement…" : task ? "Enregistrer" : "Ajouter le devoir"}
+		</button>
 	</form>
 </Modal>

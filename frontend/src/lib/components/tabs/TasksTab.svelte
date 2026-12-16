@@ -4,6 +4,7 @@
 	import DueLabel from "../DueLabel.svelte";
 	import Skeleton from "../Skeleton.svelte";
 	import TaskModal from "../TaskModal.svelte";
+	import Modal from "../Modal.svelte";
 	import { api } from "$lib/api";
 	import { formatDateFr, dueText } from "$lib/utils";
 	import {
@@ -384,192 +385,50 @@
 		{/if}
 	{/if}
 
-	<!-- Sidebar latérale à droite (Détail du devoir) -->
-	{#if selectedTask}
-		<div class="fixed inset-0 z-50 flex justify-end">
-			<!-- Fond sombre cliquable pour fermer -->
-			<button
-				type="button"
-				aria-label="Fermer"
-				onclick={() => (selectedTask = null)}
-				class="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity cursor-pointer border-none"
-			></button>
-
-			<!-- Panneau latéral coulissant -->
-			<div
-				class="relative w-full max-w-md h-full bg-app-card border-l border-app-border shadow-2xl flex flex-col z-10 overflow-y-auto"
-			>
-				<!-- En-tête du volet -->
-				<div class="flex items-center justify-between p-5 border-b border-app-border">
-					<div>
-						<h2 class="text-base font-bold text-fg">Détail du devoir</h2>
-						<p class="text-xs text-muted mt-0.5">{selectedTask.subject}</p>
-					</div>
-					<button
-						type="button"
-						onclick={() => (selectedTask = null)}
-						class="p-1.5 rounded-lg text-muted hover:text-fg hover:bg-fg/[0.05] transition-colors cursor-pointer"
-						aria-label="Fermer"
-					>
-						<X class="w-5 h-5" />
-					</button>
+	<!-- Détail d'un devoir -->
+	<Modal bind:open={() => !!selectedTask, (v) => { if (!v) selectedTask = null; }} title="">
+		{#if selectedTask}
+			{@const t = selectedTask}
+			{@const done = t.status === "done"}
+			<div class="space-y-5">
+				<div class="pr-8">
+					<p class="text-sm text-muted">{[t.subject, t.category !== "AUTRES" && t.category !== t.subject ? t.category : ""].filter(Boolean).join(" · ")}</p>
+					<h2 class="text-xl font-bold text-fg leading-snug mt-0.5">{t.title}</h2>
 				</div>
 
-				<!-- Corps du volet -->
-				<div class="p-6 space-y-6 flex-1">
-					<!-- Badge catégorie et titre -->
-					<div class="space-y-3">
-						<div class="flex items-center gap-2">
-							{#if selectedTask.category === 'DS'}
-								<span class="rounded-md px-2 py-0.5 text-[11px] font-semibold bg-c-ds/15 text-c-ds">
-									DS
-								</span>
-							{:else if selectedTask.category === 'DM'}
-								<span class="rounded-md px-2 py-0.5 text-[11px] font-semibold bg-c-td/15 text-c-td">
-									DM
-								</span>
-							{:else if selectedTask.category === 'TP'}
-								<span class="rounded-md px-2 py-0.5 text-[11px] font-semibold bg-c-tp/15 text-c-tp">
-									TP
-								</span>
-							{:else}
-								<span class="rounded-full px-3 py-1 text-xs font-semibold bg-app-raised2 text-fg">
-									Autres
-								</span>
-							{/if}
-
-							{#if selectedTask.source === "moodle"}
-								<span class="rounded-full px-2.5 py-0.5 text-xs font-medium bg-app-raised text-cyan-400">
-									Moodle
-								</span>
-							{:else if selectedTask.source === "timetable"}
-								<span class="rounded-full px-2.5 py-0.5 text-xs font-medium bg-app-raised text-rose-400">
-									Calendrier
-								</span>
-							{/if}
-						</div>
-
-						<h3 class="text-lg font-bold text-fg leading-snug">
-							{selectedTask.title}
-						</h3>
-					</div>
-
-					<!-- Statut actuel et bouton de bascule -->
-					<div class="p-4 rounded-xl bg-app-surface border border-app-border flex items-center justify-between">
-						<div>
-							<div class="text-[11px] text-muted uppercase font-semibold">Statut actuel</div>
-							<div class="text-xs font-bold mt-0.5 text-fg">
-								{selectedTask.status === 'done' ? 'Terminé' : 'À faire'}
-							</div>
-						</div>
-						<button
-							type="button"
-							onclick={() => toggleTask(selectedTask)}
-							class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer {selectedTask.status === 'done' ? 'bg-app-raised hover:bg-app-raised2 text-muted' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}"
-						>
-							{#if selectedTask.status === 'done'}
-								Marquer à faire
-							{:else}
-								Marquer comme fait
-							{/if}
-						</button>
-					</div>
-
-					<!-- Carte Date et Délai -->
-					<div class="p-4 rounded-xl bg-app-surface border border-app-border space-y-3">
-						<div class="flex items-center justify-between text-xs">
-							<span class="text-muted flex items-center gap-1.5">
-								<Calendar class="w-4 h-4 text-cyan-400" />
-								<span>Date limite</span>
-							</span>
-							<span class="font-bold text-fg capitalize">
-								{formatFullDate(selectedTask.due_date)}
-							</span>
-						</div>
-
-						{#if formatTime(selectedTask.due_date)}
-							<div class="flex items-center justify-between text-xs pt-2 border-t border-app-border">
-								<span class="text-muted flex items-center gap-1.5">
-									<Clock class="w-4 h-4 text-cyan-400" />
-									<span>Heure d'échéance</span>
-								</span>
-								<span class="font-bold text-fg">
-									{formatTime(selectedTask.due_date)}
-								</span>
-							</div>
-						{/if}
-
-						<div class="flex items-center justify-between text-xs pt-2 border-t border-app-border">
-							<span class="text-muted">Temps restant</span>
-							<span class="font-bold text-fg">
-								{#if selectedTask.status === 'done'}
-									Validé
-								{:else}
-									<DueLabel daysLeft={selectedTask.days_left} long />
-								{/if}
-							</span>
-						</div>
-					</div>
-
-					<!-- Consignes / Description -->
-					{#if selectedTask.description}
-						<div class="space-y-1.5">
-							<h4 class="text-xs font-bold text-muted uppercase tracking-wider">
-								{selectedTask.source === "timetable" ? "Salle" : "Consignes / Détails"}
-							</h4>
-							<div class="p-4 rounded-xl bg-app-surface border border-app-border text-xs text-muted whitespace-pre-line leading-relaxed max-h-60 overflow-y-auto">
-								{selectedTask.description}
-							</div>
-						</div>
+				<ul class="space-y-3 text-[15px] text-fg">
+					<li class="flex items-center gap-3">
+						<Calendar class="w-[18px] h-[18px] text-subtle shrink-0" />
+						<span class="capitalize">{formatFullDate(t.due_date)}</span>{#if formatTime(t.due_date) && formatTime(t.due_date) !== "00:00"}<span class="text-muted">· {formatTime(t.due_date)}</span>{/if}
+					</li>
+					<li class="flex items-center gap-3">
+						<Clock class="w-[18px] h-[18px] text-subtle shrink-0" />
+						<span class="font-semibold {done ? 'text-muted' : t.days_left <= 0 ? 'text-red-400' : t.days_left === 1 ? 'text-amber-400' : 'text-fg'}">{done ? "Terminé" : dueText(t.days_left, t.due_date)}</span>
+					</li>
+					{#if t.description}
+						<li class="flex items-start gap-3"><BookOpen class="w-[18px] h-[18px] text-subtle shrink-0 mt-0.5" /><span class="text-muted whitespace-pre-line">{t.description}</span></li>
 					{/if}
+				</ul>
 
-					<!-- Lien direct Moodle -->
-					{#if selectedTask.source === "moodle" && selectedTask.url}
-						<div class="space-y-2 pt-2">
-							<a
-								href={selectedTask.url}
-								target="_blank"
-								rel="noopener noreferrer"
-								class="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs transition-all shadow-xs cursor-pointer"
-							>
-								<ExternalLink class="w-4 h-4" />
-								<span>Ouvrir sur Moodle</span>
-							</a>
-							<p class="text-[11px] text-subtle text-center">
-								Ouvre directement la page de dépôt ou le cours correspondant sur Moodle.
-							</p>
-						</div>
-					{/if}
+				<button
+					type="button"
+					onclick={() => toggleTask(t)}
+					class="w-full rounded-xl py-3 font-semibold cursor-pointer transition-colors {done ? 'bg-app-raised text-fg hover:bg-app-raised2' : 'bg-cyan-600 hover:bg-cyan-500 text-white'}"
+				>{done ? "Remettre à faire" : "Marquer comme fait"}</button>
 
-					<!-- Modification et Suppression si tâche personnelle -->
-					{#if selectedTask.is_personal}
-						<div class="pt-4 border-t border-app-border space-y-2">
-							<button
-								type="button"
-								onclick={() => {
-									taskToEdit = selectedTask;
-									isEditModalOpen = true;
-								}}
-								class="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-fg/[0.06] hover:bg-fg/[0.1] text-fg font-semibold text-xs transition-all border border-app-border cursor-pointer"
-							>
-								<Pencil class="w-4 h-4 text-cyan-400" />
-								<span>Modifier ce devoir</span>
-							</button>
+				{#if t.source === "moodle" && t.url}
+					<a href={t.url} target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 text-sm font-medium text-cyan-400">Ouvrir sur Moodle <ExternalLink class="w-4 h-4" /></a>
+				{/if}
 
-							<button
-								type="button"
-								onclick={() => deleteTask(selectedTask.task_id)}
-								class="flex items-center justify-center gap-2 w-full py-2 px-4 rounded-xl hover:bg-red-600/10 text-muted hover:text-red-400 font-medium text-xs transition-all cursor-pointer"
-							>
-								<Trash2 class="w-4 h-4" />
-								<span>Supprimer cette épreuve / tâche</span>
-							</button>
-						</div>
-					{/if}
-				</div>
+				{#if t.is_personal}
+					<div class="flex items-center justify-center gap-6 pt-1 text-sm">
+						<button type="button" onclick={() => { taskToEdit = t; selectedTask = null; isEditModalOpen = true; }} class="font-medium text-muted hover:text-fg cursor-pointer">Modifier</button>
+						<button type="button" onclick={() => deleteTask(t.task_id)} class="font-medium text-red-400 cursor-pointer">Supprimer</button>
+					</div>
+				{/if}
 			</div>
-		</div>
-	{/if}
+		{/if}
+	</Modal>
 
 	<!-- Modal de modification de devoir personnel -->
 	<TaskModal
