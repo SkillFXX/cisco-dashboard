@@ -5,7 +5,6 @@
 	import Button from "./Button.svelte";
 	import { api } from "$lib/api";
 	import { publicOverview } from "$lib/stores/publicOverview.svelte";
-	import { Users } from "lucide-svelte";
 
 	type Me = { enabled: boolean; display_name: string | null; show_photo: boolean; default_name: string; scodoc_ready: boolean };
 
@@ -43,10 +42,7 @@
 </script>
 
 <section class="space-y-4">
-	<div class="flex items-center gap-2 pb-1 border-b border-app-border">
-		<Users class="w-4 h-4 text-cyan-400" />
-		<h2 class="text-sm font-bold text-fg uppercase tracking-wider">Mode public</h2>
-	</div>
+	<h2 class="text-[13px] font-semibold text-muted">Mode public</h2>
 
 	<Card class="space-y-4 p-5" id="service-public">
 		<div class="flex items-start justify-between gap-3">

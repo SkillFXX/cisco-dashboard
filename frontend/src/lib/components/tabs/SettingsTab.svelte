@@ -368,22 +368,18 @@
 	{/if}
 {/snippet}
 
-<div class="max-w-4xl space-y-8 pb-10">
-	<!-- En-tête -->
-	<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-app-border">
-		<div>
-			<h1 class="text-xl font-bold tracking-tight text-fg">Paramètres</h1>
-		</div>
-
+<div class="max-w-3xl min-w-0 space-y-8 pb-10">
+	<header class="flex items-end justify-between gap-3">
+		<h1 class="hidden md:block text-3xl font-bold tracking-tight text-fg">Paramètres</h1>
 		<button
 			type="button"
 			onclick={() => (auth.isOnboardingOpen = true)}
-			class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition-all cursor-pointer shadow-xs shrink-0"
+			class="flex items-center gap-1.5 text-[13px] font-medium text-cyan-400 cursor-pointer ml-auto"
 		>
-			<Sparkles class="w-3.5 h-3.5" />
-			<span>Assistant de configuration</span>
+			<Sparkles class="w-4 h-4" />
+			<span>Relancer l'assistant de configuration</span>
 		</button>
-	</div>
+	</header>
 
 	{#if isLoading}
 		<div class="space-y-6">
@@ -407,124 +403,9 @@
 			{/each}
 		</div>
 	{:else}
-		<!-- Apparence -->
-		<section class="space-y-3">
-			<div class="flex items-center gap-2 pb-1 border-b border-app-border">
-				<Palette class="w-4 h-4 text-cyan-400" />
-				<h2 class="text-sm font-bold text-fg uppercase tracking-wider">Apparence</h2>
-			</div>
-			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-				<p class="text-xs text-muted">Thème de l'interface. « Automatique » suit le réglage de votre appareil.</p>
-				<ThemeToggle />
-			</div>
-		</section>
-
-		<!-- Section 1 : Mon compte -->
-		<section class="space-y-4">
-			<div class="flex items-center gap-2 pb-1 border-b border-app-border">
-				<User class="w-4 h-4 text-cyan-400" />
-				<h2 class="text-sm font-bold text-fg uppercase tracking-wider">Mon compte</h2>
-			</div>
-
-			<form onsubmit={saveProfile} class="space-y-4">
-				{#if profileSuccessMsg}
-					<div class="p-3.5 rounded-lg bg-emerald-600/20 text-emerald-300 text-xs font-medium flex items-center gap-2">
-						<Check class="w-4 h-4 shrink-0" />
-						<span>{profileSuccessMsg}</span>
-					</div>
-				{/if}
-
-				{#if profileErrorMsg}
-					<div class="p-3.5 rounded-lg bg-red-600/20 text-red-300 text-xs font-medium flex items-center gap-2">
-						<AlertCircle class="w-4 h-4 shrink-0" />
-						<span>{profileErrorMsg}</span>
-					</div>
-				{/if}
-
-				<Card class="space-y-4 p-5">
-					<div class="flex items-center justify-between border-b border-app-border pb-3">
-						<div class="flex items-center gap-2.5">
-							<div class="w-8 h-8 rounded-lg bg-cyan-600/20 text-cyan-400 flex items-center justify-center">
-								<ShieldCheck class="w-4 h-4" />
-							</div>
-							<div>
-								<h3 class="font-bold text-fg text-sm">Profil</h3>
-								<p class="text-xs text-muted">Identité et adresse email</p>
-							</div>
-						</div>
-					</div>
-
-					<div class="space-y-3">
-						<div class="flex items-center justify-between">
-							<div>
-								<span class="text-[11px] font-medium text-muted block">Nom & Prénom</span>
-								<span class="text-sm font-bold text-fg">
-									{auth.user?.full_name || "En attente de synchronisation"}
-								</span>
-							</div>
-							<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {auth.user?.full_name ? 'bg-emerald-600/15 text-emerald-400' : 'bg-app-raised text-muted'}">
-								{auth.user?.full_name ? "Automatique" : "Non détecté"}
-							</span>
-						</div>
-
-						<div>
-							<label for="p-email" class="block text-xs font-medium text-muted mb-1">Adresse email du compte</label>
-							<input
-								id="p-email"
-								type="email"
-								bind:value={email}
-								required
-								placeholder="prenom.nom@exemple.fr"
-								class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-							/>
-						</div>
-					</div>
-
-					<!-- Modification du mot de passe -->
-					<div class="pt-3 border-t border-app-border">
-						<h4 class="text-xs font-semibold text-muted mb-2 flex items-center gap-1.5">
-							<KeyRound class="w-3.5 h-3.5 text-subtle" />
-							<span>Changement de mot de passe (optionnel)</span>
-						</h4>
-						<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-							<div>
-								<label for="p-curpwd" class="block text-[11px] text-muted mb-1">Mot de passe actuel</label>
-								<input
-									id="p-curpwd"
-									type="password"
-									bind:value={current_password}
-									placeholder="••••••••••••"
-									class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-								/>
-							</div>
-							<div>
-								<label for="p-newpwd" class="block text-[11px] text-muted mb-1">Nouveau mot de passe</label>
-								<input
-									id="p-newpwd"
-									type="password"
-									bind:value={new_password}
-									placeholder="Minimum 8 caractères"
-									class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
-								/>
-							</div>
-						</div>
-					</div>
-
-					<div class="flex justify-end pt-1">
-						<Button variant="cisco" type="submit" disabled={isSavingProfile}>
-							{isSavingProfile ? "Enregistrement..." : "Enregistrer mon profil"}
-						</Button>
-					</div>
-				</Card>
-			</form>
-		</section>
-
 		<!-- Section 2 : Services -->
 		<section class="space-y-4">
-			<div class="flex items-center gap-2 pb-1 border-b border-app-border">
-				<Link2 class="w-4 h-4 text-cyan-400" />
-				<h2 class="text-sm font-bold text-fg uppercase tracking-wider">Services</h2>
-			</div>
+			<h2 class="text-[13px] font-semibold text-muted">Connexions</h2>
 
 			<form onsubmit={saveServices} class="space-y-5">
 				{#if servicesSuccessMsg}
@@ -799,12 +680,20 @@
 			</form>
 		</section>
 
+		<!-- Apparence -->
+		<section class="space-y-3">
+			<h2 class="text-[13px] font-semibold text-muted">Apparence</h2>
+			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+				<p class="text-xs text-muted">Thème de l'interface. « Automatique » suit le réglage de votre appareil.</p>
+				<ThemeToggle />
+			</div>
+		</section>
+
+		<!-- Mode public -->
+		<PublicModeCard />
 		<!-- Notifications : webhook Discord -->
 		<section class="space-y-4">
-			<div class="flex items-center gap-2 pb-1 border-b border-app-border">
-				<Bell class="w-4 h-4 text-cyan-400" />
-				<h2 class="text-sm font-bold text-fg uppercase tracking-wider">Notifications</h2>
-			</div>
+			<h2 class="text-[13px] font-semibold text-muted">Notifications</h2>
 
 			<Card class="space-y-4 p-5" id="service-discord">
 				<button
@@ -877,10 +766,7 @@
 
 		<!-- Assistant IA -->
 		<section class="space-y-4">
-			<div class="flex items-center gap-2 pb-1 border-b border-app-border">
-				<Sparkles class="w-4 h-4 text-cyan-400" />
-				<h2 class="text-sm font-bold text-fg uppercase tracking-wider">Assistant IA</h2>
-			</div>
+			<h2 class="text-[13px] font-semibold text-muted">Assistant IA</h2>
 
 			<Card class="space-y-4 p-5" id="service-ai">
 				<button
@@ -972,7 +858,102 @@
 			</Card>
 		</section>
 
-		<!-- Mode public -->
-		<PublicModeCard />
+		<!-- Section 1 : Mon compte -->
+		<section class="space-y-4">
+			<h2 class="text-[13px] font-semibold text-muted">Compte</h2>
+
+			<form onsubmit={saveProfile} class="space-y-4">
+				{#if profileSuccessMsg}
+					<div class="p-3.5 rounded-lg bg-emerald-600/20 text-emerald-300 text-xs font-medium flex items-center gap-2">
+						<Check class="w-4 h-4 shrink-0" />
+						<span>{profileSuccessMsg}</span>
+					</div>
+				{/if}
+
+				{#if profileErrorMsg}
+					<div class="p-3.5 rounded-lg bg-red-600/20 text-red-300 text-xs font-medium flex items-center gap-2">
+						<AlertCircle class="w-4 h-4 shrink-0" />
+						<span>{profileErrorMsg}</span>
+					</div>
+				{/if}
+
+				<Card class="space-y-4 p-5">
+					<div class="flex items-center justify-between border-b border-app-border pb-3">
+						<div class="flex items-center gap-2.5">
+							<div class="w-8 h-8 rounded-lg bg-cyan-600/20 text-cyan-400 flex items-center justify-center">
+								<ShieldCheck class="w-4 h-4" />
+							</div>
+							<div>
+								<h3 class="font-bold text-fg text-sm">Profil</h3>
+								<p class="text-xs text-muted">Identité et adresse email</p>
+							</div>
+						</div>
+					</div>
+
+					<div class="space-y-3">
+						<div class="flex items-center justify-between">
+							<div>
+								<span class="text-[11px] font-medium text-muted block">Nom & Prénom</span>
+								<span class="text-sm font-bold text-fg">
+									{auth.user?.full_name || "En attente de synchronisation"}
+								</span>
+							</div>
+							<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {auth.user?.full_name ? 'bg-emerald-600/15 text-emerald-400' : 'bg-app-raised text-muted'}">
+								{auth.user?.full_name ? "Automatique" : "Non détecté"}
+							</span>
+						</div>
+
+						<div>
+							<label for="p-email" class="block text-xs font-medium text-muted mb-1">Adresse email du compte</label>
+							<input
+								id="p-email"
+								type="email"
+								bind:value={email}
+								required
+								placeholder="prenom.nom@exemple.fr"
+								class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
+							/>
+						</div>
+					</div>
+
+					<!-- Modification du mot de passe -->
+					<div class="pt-3 border-t border-app-border">
+						<h4 class="text-xs font-semibold text-muted mb-2 flex items-center gap-1.5">
+							<KeyRound class="w-3.5 h-3.5 text-subtle" />
+							<span>Changement de mot de passe (optionnel)</span>
+						</h4>
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+							<div>
+								<label for="p-curpwd" class="block text-[11px] text-muted mb-1">Mot de passe actuel</label>
+								<input
+									id="p-curpwd"
+									type="password"
+									bind:value={current_password}
+									placeholder="••••••••••••"
+									class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
+								/>
+							</div>
+							<div>
+								<label for="p-newpwd" class="block text-[11px] text-muted mb-1">Nouveau mot de passe</label>
+								<input
+									id="p-newpwd"
+									type="password"
+									bind:value={new_password}
+									placeholder="Minimum 8 caractères"
+									class="w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none"
+								/>
+							</div>
+						</div>
+					</div>
+
+					<div class="flex justify-end pt-1">
+						<Button variant="cisco" type="submit" disabled={isSavingProfile}>
+							{isSavingProfile ? "Enregistrement..." : "Enregistrer mon profil"}
+						</Button>
+					</div>
+				</Card>
+			</form>
+		</section>
+
 	{/if}
 </div>

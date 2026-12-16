@@ -32,6 +32,50 @@ async function fetchOrThrow(input: string, init?: RequestInit): Promise<Response
 	}
 }
 
+// Dernieres donnees personnelles gardees sur l'appareil pour s'afficher hors connexion ; effacees a la deconnexion.
+// Les donnees des autres etudiants (mode public), les cles et les reglages ne sont jamais gardes.
+const OFFLINE_PREFIXES = ["/dashboard/overview", "/scodoc/grades", "/scodoc/history", "/scodoc/absences", "/timetable", "/tasks", "/moodle/assignments"];
+const CACHE_PREFIX = "cisco_cache:";
+const MAX_CACHED_BYTES = 900_000;
+
+function offlineKey(endpoint: string): string | null {
+	if (!OFFLINE_PREFIXES.some((p) => endpoint.startsWith(p))) return null;
+	return CACHE_PREFIX + endpoint.replace(/([?&])force_refresh=(true|false)&?/, "$1").replace(/[?&]$/, "");
+}
+
+function saveOffline(endpoint: string, data: unknown) {
+	const key = offlineKey(endpoint);
+	if (!key || typeof localStorage === "undefined") return;
+	try {
+		const payload = JSON.stringify({ at: Date.now(), data });
+		if (payload.length <= MAX_CACHED_BYTES) localStorage.setItem(key, payload);
+	} catch {
+		// stockage plein ou indisponible : on s'en passe
+	}
+}
+
+function readOffline<T>(endpoint: string): T | undefined {
+	const key = offlineKey(endpoint);
+	if (!key || typeof localStorage === "undefined") return undefined;
+	try {
+		const raw = localStorage.getItem(key);
+		return raw ? (JSON.parse(raw).data as T) : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+export function clearOfflineCache() {
+	if (typeof localStorage === "undefined") return;
+	try {
+		Object.keys(localStorage)
+			.filter((k) => k.startsWith(CACHE_PREFIX))
+			.forEach((k) => localStorage.removeItem(k));
+	} catch {
+		// ignore
+	}
+}
+
 const SYNC_PREFIXES = ["/dashboard/", "/scodoc/", "/moodle/", "/timetable", "/tasks"];
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -41,16 +85,25 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 		...(options.headers as Record<string, string> | undefined)
 	};
 
-	const res = await fetchOrThrow(`${API_BASE}${endpoint}`, {
-		...options,
-		headers
-	});
+	const isRead = !options.method || options.method === "GET";
+	let res: Response;
+	try {
+		res = await fetchOrThrow(`${API_BASE}${endpoint}`, { ...options, headers });
+	} catch (e) {
+		// Hors connexion : on affiche les dernieres donnees connues plutot qu'une erreur
+		if (e instanceof NetworkError && isRead) {
+			const cached = readOffline<T>(endpoint);
+			if (cached !== undefined) return cached;
+		}
+		throw e;
+	}
 
 	// 401 avec un jeton : session expirée. Sans jeton (ex. login), on laisse remonter le message du serveur.
 	if (res.status === 401 && headers.Authorization) {
 		if (typeof window !== "undefined") {
 			localStorage.removeItem("cisco_token");
 			localStorage.removeItem("cisco_user");
+			clearOfflineCache();
 			window.dispatchEvent(new Event("cisco:unauthorized"));
 		}
 		throw new Error("Session expirée ou non autorisée");
@@ -77,7 +130,9 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 		return {} as T;
 	}
 
-	return await res.json();
+	const data = await res.json();
+	if (isRead) saveOffline(endpoint, data);
+	return data;
 }
 
 export const api = {
@@ -87,6 +142,7 @@ export const api = {
 			method: "POST",
 			body: JSON.stringify({ email, password })
 		});
+		clearOfflineCache();
 		localStorage.setItem("cisco_token", data.access_token);
 		localStorage.setItem("cisco_user", JSON.stringify(data.user));
 		return data;
@@ -97,6 +153,7 @@ export const api = {
 			method: "POST",
 			body: JSON.stringify(payload)
 		});
+		clearOfflineCache();
 		localStorage.setItem("cisco_token", data.access_token);
 		localStorage.setItem("cisco_user", JSON.stringify(data.user));
 		return data;
@@ -141,6 +198,7 @@ export const api = {
 	logout() {
 		localStorage.removeItem("cisco_token");
 		localStorage.removeItem("cisco_user");
+		clearOfflineCache();
 	},
 
 	// Dashboard

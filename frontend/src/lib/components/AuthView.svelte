@@ -105,11 +105,9 @@
 <div class="min-h-screen flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-12">
 	<div class="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3">
 		<div class="inline-flex items-center justify-center">
-			<img src="/icon.png" alt="Cisco" class="w-16 h-16 rounded-xl object-contain shadow-2xl" />
+			<img src="/icon.png" alt="" class="w-14 h-14 rounded-2xl object-contain" />
 		</div>
-		<h1 class="text-3xl font-extrabold tracking-tight text-fg">
-			CISCO DASHBOARD
-		</h1>
+		<h1 class="text-2xl font-bold tracking-tight text-fg">Cisco Dashboard</h1>
 		<p class="text-sm text-muted">
 			Le tableau de bord unifié pour étudiants en <strong>BUT</strong>
 		</p>
