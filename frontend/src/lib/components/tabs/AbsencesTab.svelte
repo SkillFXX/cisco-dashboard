@@ -108,14 +108,17 @@
 				<div>
 					<b class="block text-3xl font-bold tabular-nums {unjustified > 0 ? 'text-red-400' : 'text-fg'}">{unjustified}</b>
 					<span class="text-[13px] text-muted">à justifier</span>
+					{#if absencesData.injustifiees_heures}<span class="block text-xs text-subtle">{formatDuration(absencesData.injustifiees_heures)}</span>{/if}
 				</div>
 				<div>
 					<b class="block text-3xl font-bold tabular-nums text-fg">{absencesData.justifiees_demi_journees ?? 0}</b>
 					<span class="text-[13px] text-muted">justifiées</span>
+					{#if absencesData.justifiees_heures}<span class="block text-xs text-subtle">{formatDuration(absencesData.justifiees_heures)}</span>{/if}
 				</div>
 				<div>
 					<b class="block text-3xl font-bold tabular-nums text-fg">{absencesData.retards_nb ?? 0}</b>
 					<span class="text-[13px] text-muted">retards</span>
+					{#if absencesData.retards_heures}<span class="block text-xs text-subtle">{formatDuration(absencesData.retards_heures)}</span>{/if}
 				</div>
 			</div>
 			<p class="text-[13px] text-muted text-center mt-4 pt-3 border-t border-app-border">

@@ -62,6 +62,8 @@
 	const dateFr = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "");
 
 	let stats = $derived(gradesData?.stats ?? null);
+	let ectsTotal = $derived(stats?.ects_total || 30);
+	let ectsAcquis = $derived(stats?.ects_acquis ?? 0);
 	let ues = $derived<any[]>((gradesData?.ues ?? []).filter((u: any) => u.moyenne != null));
 	// Matières notées d'abord, puis celles sans note ; la recherche porte sur la matière et sur ses notes
 	let matieres = $derived.by(() => {
@@ -157,7 +159,10 @@
 
 				{#if ues.length}
 					<section class="space-y-2">
-						<h2 class="text-[13px] font-semibold text-muted">Unités d'enseignement</h2>
+						<div class="flex items-baseline justify-between">
+							<h2 class="text-[13px] font-semibold text-muted">Unités d'enseignement</h2>
+							<span class="text-[13px] text-muted">Crédits <b class="font-semibold text-fg">{ectsAcquis} / {ectsTotal}</b> ECTS</span>
+						</div>
 						<div class="rounded-2xl border border-app-border bg-app-card px-4 divide-y divide-app-border">
 							{#each ues as ue (ue.code)}
 								<div class="flex items-center gap-3 py-3">
