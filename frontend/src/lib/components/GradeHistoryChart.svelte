@@ -53,8 +53,6 @@
 	// Pour le rang, une baisse du nombre est une amélioration
 	let delta = $derived(current !== null && first !== null ? current - first : 0);
 	let improved = $derived(isRank ? delta < 0 : delta > 0);
-	let best = $derived(points.length ? (isRank ? Math.min : Math.max)(...points.map((p) => p[metric] as number)) : null);
-	let worst = $derived(points.length ? (isRank ? Math.max : Math.min)(...points.map((p) => p[metric] as number)) : null);
 	let shown = $derived(hoverIndex !== null && layout ? layout.coords[hoverIndex] : null);
 	let promoNow = $derived(promoPoints.length ? (promoPoints[promoPoints.length - 1].moy_promo as number) : null);
 	let promoDelta = $derived(promoPoints.length > 1 ? (promoNow as number) - (promoPoints[0].moy_promo as number) : 0);
@@ -151,14 +149,6 @@
 			</div>
 		{/if}
 
-		<div class="grid grid-cols-3 divide-x divide-app-border border-t border-app-border pt-3 text-center">
-			{#each [["Meilleur", best], ["Plus bas", worst], ["Relevés", points.length]] as [label, value]}
-				<div class="py-1">
-					<div class="text-sm font-bold text-fg">{value}</div>
-					<div class="text-[10px] text-subtle">{label}</div>
-				</div>
-			{/each}
-		</div>
 
 		{#if points.length < 2}
 			<p class="text-[11px] text-subtle">La courbe se dessinera au fil de vos prochaines connexions.</p>
