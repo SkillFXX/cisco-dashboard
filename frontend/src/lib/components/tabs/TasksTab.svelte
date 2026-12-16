@@ -5,7 +5,7 @@
 	import Skeleton from "../Skeleton.svelte";
 	import TaskModal from "../TaskModal.svelte";
 	import { api } from "$lib/api";
-	import { formatDateFr } from "$lib/utils";
+	import { formatDateFr, dueText } from "$lib/utils";
 	import {
 		ListTodo,
 		PlusCircle,
@@ -295,453 +295,93 @@
 	});
 </script>
 
-<div class="space-y-6 relative">
-	<!-- En-tête de la page -->
-	<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-app-border">
-		<div>
-			<h1 class="text-xl font-bold tracking-tight text-fg">Devoirs</h1>
+<div class="space-y-6 relative max-w-3xl min-w-0">
+	<!-- Filtres + actualisation -->
+	<div class="flex items-center justify-between gap-3">
+		<div class="flex items-center gap-1.5 overflow-x-auto scrollbar-none" role="tablist" aria-label="Catégorie">
+			{#each [{ id: "ALL", label: "Tous" }, { id: "DS", label: "DS" }, { id: "DM", label: "DM" }, { id: "TP", label: "TP" }, { id: "AUTRES", label: "Autres" }] as cat}
+				<button
+					type="button"
+					role="tab"
+					aria-selected={activeCategory === cat.id}
+					onclick={() => (activeCategory = cat.id)}
+					class="px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap cursor-pointer transition-colors {activeCategory === cat.id
+						? 'bg-cyan-600/12 text-cyan-400'
+						: 'text-muted hover:text-fg hover:bg-app-hover'}"
+				>{cat.label}</button>
+			{/each}
 		</div>
-
-		<div class="flex items-center gap-2">
-			<button
-				onclick={() => loadAllData(true)}
-				disabled={isLoading}
-				class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-app-card hover:bg-fg/[0.04] border border-app-border text-xs font-medium text-muted hover:text-fg transition-all cursor-pointer"
-			>
-				<RefreshCw class="w-3.5 h-3.5 {isLoading ? 'animate-spin text-cyan-400' : ''}" />
-				<span>Actualiser</span>
-			</button>
-			<button
-				onclick={() => {
-					taskToEdit = null;
-					isEditModalOpen = true;
-				}}
-				class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition-all cursor-pointer shadow-xs"
-			>
-				<PlusCircle class="w-3.5 h-3.5" />
-				<span>Ajouter un devoir</span>
-			</button>
-		</div>
-	</div>
-
-	<!-- Filtres de Catégories (DS / DM / TP / Autres) sans parenthèses -->
-	<div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none border-b border-app-border">
-		{#each [
-			{ id: 'ALL', label: 'Toutes les catégories' },
-			{ id: 'DS', label: 'DS' },
-			{ id: 'DM', label: 'DM' },
-			{ id: 'TP', label: 'TP' },
-			{ id: 'AUTRES', label: 'Autres' }
-		] as cat}
-			<button
-				onclick={() => (activeCategory = cat.id)}
-				class="px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer {activeCategory === cat.id
-					? 'bg-fg/[0.08] text-fg shadow-xs'
-					: 'text-muted hover:text-fg hover:bg-fg/[0.03]'}"
-			>
-				{cat.label}
-			</button>
-		{/each}
+		<button
+			type="button"
+			onclick={() => loadAllData(true)}
+			disabled={isLoading}
+			class="p-2 rounded-xl bg-app-card border border-app-border text-muted hover:text-fg cursor-pointer shrink-0"
+			aria-label="Actualiser les devoirs"
+		>
+			<RefreshCw class="w-4 h-4 {isLoading ? 'animate-spin text-cyan-400' : ''}" />
+		</button>
 	</div>
 
 	{#if isLoading && personalTasks.length === 0 && moodleAssignments.length === 0}
-		<div class="space-y-6">
-			<!-- Section À faire Skeleton -->
-			<div class="space-y-3">
-				<div class="flex items-center justify-between p-2">
-					<div class="flex items-center gap-2">
-						<Skeleton class="w-4 h-4 rounded-md" />
-						<Skeleton class="h-4 w-20" />
-						<Skeleton class="h-4 w-6 rounded-full" />
-					</div>
-					<Skeleton class="h-3 w-32" />
-				</div>
-
-				<div class="border border-app-border rounded-xl bg-app-card overflow-hidden divide-y divide-app-border">
-					{#each Array(4) as _}
-						<div class="p-3.5 flex items-center justify-between gap-3">
-							<div class="flex items-center gap-3.5 flex-1 min-w-0">
-								<Skeleton class="w-5 h-5 rounded-full shrink-0" />
-								<div class="space-y-1.5 flex-1">
-									<Skeleton class="h-3.5 w-36" />
-									<Skeleton class="h-2.5 w-48" />
-								</div>
-							</div>
-							<div class="flex items-center gap-6 shrink-0">
-								<Skeleton class="h-5 w-12 rounded-full" />
-								<Skeleton class="h-3 w-24" />
-							</div>
-						</div>
-					{/each}
-				</div>
-			</div>
-
-			<!-- Section Dans longtemps Skeleton -->
-			<div class="space-y-3">
-				<div class="flex items-center justify-between p-2">
-					<div class="flex items-center gap-2">
-						<Skeleton class="w-4 h-4 rounded-md" />
-						<Skeleton class="h-4 w-28" />
-						<Skeleton class="h-4 w-6 rounded-full" />
-					</div>
-					<Skeleton class="h-3 w-32" />
-				</div>
-
-				<div class="border border-app-border rounded-xl bg-app-card overflow-hidden divide-y divide-app-border">
-					{#each Array(2) as _}
-						<div class="p-3.5 flex items-center justify-between gap-3">
-							<div class="flex items-center gap-3.5 flex-1 min-w-0">
-								<Skeleton class="w-5 h-5 rounded-full shrink-0" />
-								<div class="space-y-1.5 flex-1">
-									<Skeleton class="h-3.5 w-32" />
-									<Skeleton class="h-2.5 w-44" />
-								</div>
-							</div>
-							<div class="flex items-center gap-6 shrink-0">
-								<Skeleton class="h-5 w-12 rounded-full" />
-								<Skeleton class="h-3 w-24" />
-							</div>
-						</div>
-					{/each}
-				</div>
-			</div>
-		</div>
+		<div class="space-y-3">{#each Array(4) as _}<Skeleton class="h-16 w-full rounded-2xl" />{/each}</div>
 	{:else if error}
-		<div class="p-4 rounded-lg bg-red-600/20 text-red-300 text-xs font-medium">
-			{error}
+		<div class="rounded-xl border border-app-border bg-app-card p-5 space-y-3">
+			<p class="text-sm text-fg">{error}</p>
+			<button type="button" onclick={() => loadAllData(true)} class="text-sm font-semibold text-cyan-400 cursor-pointer">Réessayer</button>
 		</div>
 	{:else}
-		<div class="space-y-6">
-			<!-- Section 1 : À faire (dans le mois) -->
-			<div class="space-y-2">
+		{#snippet row(item: any)}
+			{@const done = item.status === "done"}
+			<div class="flex items-center gap-3 py-3.5">
 				<button
 					type="button"
-					onclick={() => (isTodoOpen = !isTodoOpen)}
-					class="w-full flex items-center justify-between p-2 rounded-lg hover:bg-fg/[0.02] text-left transition-colors cursor-pointer"
+					onclick={() => toggleTask(item)}
+					aria-label={done ? `Remettre « ${item.title} » à faire` : `Marquer « ${item.title} » comme fait`}
+					class="w-[22px] h-[22px] rounded-full border-2 shrink-0 cursor-pointer flex items-center justify-center {done ? 'bg-cyan-600 border-cyan-600 text-white' : 'border-subtle hover:border-cyan-500'}"
 				>
-					<div class="flex items-center gap-2">
-						{#if isTodoOpen}
-							<ChevronDown class="w-4 h-4 text-muted" />
-						{:else}
-							<ChevronRight class="w-4 h-4 text-muted" />
-						{/if}
-						<span class="text-sm font-bold text-fg">À faire</span>
-						<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-cyan-600 text-white">
-							{todoItems().length}
-						</span>
-					</div>
-					<span class="text-xs text-subtle">Échéance d'ici 30 jours</span>
+					{#if done}<Check class="w-3.5 h-3.5" />{/if}
 				</button>
-
-				{#if isTodoOpen}
-					{#if todoItems().length === 0}
-						<div class="py-8 text-center border border-dashed border-app-border rounded-xl bg-app-card/40 text-subtle text-xs">
-							Aucun devoir à faire dans les 30 prochains jours.
-						</div>
-					{:else}
-						<div class="border border-app-border rounded-xl bg-app-card overflow-hidden divide-y divide-app-border">
-							{#each todoItems() as item}
-								<!-- Ligne du tableau -->
-								<div
-									role="button"
-									tabindex="0"
-									onclick={() => (selectedTask = item)}
-									onkeydown={(e) => { if (e.key === 'Enter') selectedTask = item; }}
-									class="flex items-center justify-between p-3.5 hover:bg-fg/[0.02] transition-colors cursor-pointer gap-3 text-left"
-								>
-									<!-- Checkbox + Matière & Titre -->
-									<div class="flex items-center gap-3.5 min-w-0 flex-1">
-										<button
-											type="button"
-											onclick={(e) => {
-												e.stopPropagation();
-												toggleTask(item);
-											}}
-											class="text-subtle hover:text-cyan-400 transition-colors cursor-pointer shrink-0"
-											title="Marquer comme fait"
-										>
-											<Circle class="w-5 h-5" />
-										</button>
-
-										<div class="min-w-0 flex-1">
-											<!-- Titre du devoir mis en évidence -->
-											<div class="flex items-center gap-2">
-												{#if item.subject && !["Moodle", "DS", "Personnel"].includes(item.subject)}
-													<span class="rounded-md bg-fg/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-muted shrink-0 max-w-[40%] truncate">{item.subject}</span>
-												{/if}
-												<span class="font-bold text-xs text-fg truncate">
-													{item.title}
-												</span>
-												{#if item.source === "moodle"}
-													<span class="text-[10px] text-subtle font-medium shrink-0">Moodle</span>
-												{:else if item.source === "timetable"}
-													<span class="text-[10px] text-subtle font-medium shrink-0">Calendrier</span>
-												{/if}
-											</div>
-											<!-- Salle ou consignes sous le titre -->
-											{#if item.description}
-												<p class="text-xs text-muted truncate mt-0.5">
-													{item.description}
-												</p>
-											{/if}
-										</div>
-									</div>
-
-									<!-- Catégorie (au milieu) : badge rond en couleur pleine -->
-									<div class="shrink-0 hidden sm:flex items-center justify-center">
-										{#if item.category === 'DS'}
-											<span class="rounded-md px-2 py-0.5 text-[11px] font-semibold bg-c-ds/15 text-c-ds">
-												DS
-											</span>
-										{:else if item.category === 'DM'}
-											<span class="rounded-md px-2 py-0.5 text-[11px] font-semibold bg-c-td/15 text-c-td">
-												DM
-											</span>
-										{:else if item.category === 'TP'}
-											<span class="rounded-md px-2 py-0.5 text-[11px] font-semibold bg-c-tp/15 text-c-tp">
-												TP
-											</span>
-										{:else}
-											<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-app-raised2 text-fg">
-												Autres
-											</span>
-										{/if}
-									</div>
-
-									<!-- Date et délai (à droite) -->
-									<div class="flex flex-col items-end shrink-0 text-right">
-										<DueLabel daysLeft={item.days_left} long />
-										<span class="text-[11px] text-subtle mt-0.5">
-											{formatDateFr(item.due_date)}
-										</span>
-									</div>
-								</div>
-							{/each}
-						</div>
-					{/if}
-				{/if}
+				<button type="button" onclick={() => (selectedTask = item)} class="min-w-0 flex-1 text-left cursor-pointer">
+					<span class="block font-semibold truncate {done ? 'text-muted line-through' : 'text-fg'}">{item.title}</span>
+					<span class="block text-[13px] text-muted truncate">{[item.subject, item.category !== "AUTRES" && item.category !== item.subject ? item.category : ""].filter(Boolean).join(" · ")}</span>
+				</button>
+				<span class="text-[13px] font-semibold whitespace-nowrap {done ? 'text-subtle font-medium' : item.days_left <= 0 ? 'text-red-400' : item.days_left === 1 ? 'text-amber-400' : 'text-muted font-medium'}">{dueText(item.days_left, item.due_date)}</span>
 			</div>
+		{/snippet}
 
-			<!-- Section 2 : Dans longtemps (> 1 mois) -->
-			<div class="space-y-2">
-				<button
-					type="button"
-					onclick={() => (isLongTermOpen = !isLongTermOpen)}
-					class="w-full flex items-center justify-between p-2 rounded-lg hover:bg-fg/[0.02] text-left transition-colors cursor-pointer"
-				>
-					<div class="flex items-center gap-2">
-						{#if isLongTermOpen}
-							<ChevronDown class="w-4 h-4 text-muted" />
-						{:else}
-							<ChevronRight class="w-4 h-4 text-muted" />
-						{/if}
-						<span class="text-sm font-bold text-fg">Dans longtemps</span>
-						<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-app-raised2 text-fg">
-							{longTermItems().length}
-						</span>
+		{#each [
+			{ title: "Aujourd'hui", items: todoItems().filter((i) => i.days_left <= 0) },
+			{ title: "Demain", items: todoItems().filter((i) => i.days_left === 1) },
+			{ title: "Cette semaine", items: todoItems().filter((i) => i.days_left >= 2 && i.days_left <= 7) },
+			{ title: "Plus tard", items: [...todoItems().filter((i) => i.days_left > 7), ...longTermItems()] }
+		] as group}
+			{#if group.items.length}
+				<section class="space-y-2">
+					<h2 class="text-[13px] font-semibold text-muted">{group.title}</h2>
+					<div class="rounded-2xl border border-app-border bg-app-card px-4 divide-y divide-app-border">
+						{#each group.items as item (item.id)}{@render row(item)}{/each}
 					</div>
-					<span class="text-xs text-subtle">Échéance à plus d'1 mois</span>
+				</section>
+			{/if}
+		{/each}
+
+		{#if todoItems().length + longTermItems().length === 0}
+			<p class="rounded-2xl border border-app-border bg-app-card p-6 text-sm text-muted text-center">Rien à faire pour le moment. 🎉</p>
+		{/if}
+
+		{#if doneItems().length}
+			<section class="space-y-2">
+				<button type="button" onclick={() => (isDoneOpen = !isDoneOpen)} class="flex items-center gap-1.5 text-[13px] font-semibold text-muted cursor-pointer" aria-expanded={isDoneOpen}>
+					Terminés ({doneItems().length})
+					<ChevronDown class="w-4 h-4 transition-transform {isDoneOpen ? 'rotate-180' : ''}" />
 				</button>
-
-				{#if isLongTermOpen}
-					{#if longTermItems().length === 0}
-						<div class="py-8 text-center border border-dashed border-app-border rounded-xl bg-app-card/40 text-subtle text-xs">
-							Aucun devoir prévu à plus d'un mois.
-						</div>
-					{:else}
-						<div class="border border-app-border rounded-xl bg-app-card overflow-hidden divide-y divide-app-border">
-							{#each longTermItems() as item}
-								<!-- Ligne du tableau -->
-								<div
-									role="button"
-									tabindex="0"
-									onclick={() => (selectedTask = item)}
-									onkeydown={(e) => { if (e.key === 'Enter') selectedTask = item; }}
-									class="flex items-center justify-between p-3.5 hover:bg-fg/[0.02] transition-colors cursor-pointer gap-3 text-left"
-								>
-									<!-- Checkbox + Matière & Titre -->
-									<div class="flex items-center gap-3.5 min-w-0 flex-1">
-										<button
-											type="button"
-											onclick={(e) => {
-												e.stopPropagation();
-												toggleTask(item);
-											}}
-											class="text-subtle hover:text-cyan-400 transition-colors cursor-pointer shrink-0"
-											title="Marquer comme fait"
-										>
-											<Circle class="w-5 h-5" />
-										</button>
-
-										<div class="min-w-0 flex-1">
-											<div class="flex items-center gap-2">
-												{#if item.subject && !["Moodle", "DS", "Personnel"].includes(item.subject)}
-													<span class="rounded-md bg-fg/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-muted shrink-0 max-w-[40%] truncate">{item.subject}</span>
-												{/if}
-												<span class="font-bold text-xs text-fg truncate">
-													{item.title}
-												</span>
-												{#if item.source === "moodle"}
-													<span class="text-[10px] text-subtle font-medium shrink-0">Moodle</span>
-												{:else if item.source === "timetable"}
-													<span class="text-[10px] text-subtle font-medium shrink-0">Calendrier</span>
-												{/if}
-											</div>
-											{#if item.description}
-												<p class="text-xs text-muted truncate mt-0.5">
-													{item.description}
-												</p>
-											{/if}
-										</div>
-									</div>
-
-									<!-- Catégorie (au milieu) -->
-									<div class="shrink-0 hidden sm:flex items-center justify-center">
-										{#if item.category === 'DS'}
-											<span class="rounded-md px-2 py-0.5 text-[11px] font-semibold bg-c-ds/15 text-c-ds">
-												DS
-											</span>
-										{:else if item.category === 'DM'}
-											<span class="rounded-md px-2 py-0.5 text-[11px] font-semibold bg-c-td/15 text-c-td">
-												DM
-											</span>
-										{:else if item.category === 'TP'}
-											<span class="rounded-md px-2 py-0.5 text-[11px] font-semibold bg-c-tp/15 text-c-tp">
-												TP
-											</span>
-										{:else}
-											<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-app-raised2 text-fg">
-												Autres
-											</span>
-										{/if}
-									</div>
-
-									<!-- Date et délai (à droite) -->
-									<div class="flex flex-col items-end shrink-0 text-right">
-										<div class="text-xs font-semibold text-muted">
-											Dans <span class="text-fg font-bold">{item.days_left}</span> jours
-										</div>
-										<span class="text-[11px] text-subtle mt-0.5">
-											{formatDateFr(item.due_date)}
-										</span>
-									</div>
-								</div>
-							{/each}
-						</div>
-					{/if}
-				{/if}
-			</div>
-
-			<!-- Section 3 : Fait / Terminés -->
-			<div class="space-y-2">
-				<button
-					type="button"
-					onclick={() => (isDoneOpen = !isDoneOpen)}
-					class="w-full flex items-center justify-between p-2 rounded-lg hover:bg-fg/[0.02] text-left transition-colors cursor-pointer"
-				>
-					<div class="flex items-center gap-2">
-						{#if isDoneOpen}
-							<ChevronDown class="w-4 h-4 text-muted" />
-						{:else}
-							<ChevronRight class="w-4 h-4 text-muted" />
-						{/if}
-						<span class="text-sm font-bold text-fg">Fait</span>
-						<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-app-raised2 text-fg">
-							{doneItems().length}
-						</span>
-					</div>
-					<span class="text-xs text-subtle">Devoirs et épreuves validés</span>
-				</button>
-
 				{#if isDoneOpen}
-					{#if doneItems().length === 0}
-						<div class="py-8 text-center border border-dashed border-app-border rounded-xl bg-app-card/40 text-subtle text-xs">
-							Aucun devoir marqué comme fait.
-						</div>
-					{:else}
-						<div class="border border-app-border rounded-xl bg-app-card overflow-hidden divide-y divide-app-border opacity-70">
-							{#each doneItems() as item}
-								<!-- Ligne du tableau -->
-								<div
-									role="button"
-									tabindex="0"
-									onclick={() => (selectedTask = item)}
-									onkeydown={(e) => { if (e.key === 'Enter') selectedTask = item; }}
-									class="flex items-center justify-between p-3.5 hover:bg-fg/[0.02] transition-colors cursor-pointer gap-3 text-left"
-								>
-									<!-- Checkbox + Matière & Titre -->
-									<div class="flex items-center gap-3.5 min-w-0 flex-1">
-										<button
-											type="button"
-											onclick={(e) => {
-												e.stopPropagation();
-												toggleTask(item);
-											}}
-											class="text-emerald-400 hover:text-muted transition-colors cursor-pointer shrink-0"
-											title="Marquer comme non fait"
-										>
-											<CheckCircle2 class="w-5 h-5" />
-										</button>
-
-										<div class="min-w-0 flex-1">
-											<div class="flex items-center gap-2">
-												{#if item.subject && !["Moodle", "DS", "Personnel"].includes(item.subject)}
-													<span class="rounded-md bg-fg/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-subtle shrink-0 max-w-[40%] truncate">{item.subject}</span>
-												{/if}
-												<span class="font-bold text-xs text-muted line-through truncate">
-													{item.title}
-												</span>
-												{#if item.source === "moodle"}
-													<span class="text-[10px] text-subtle font-medium shrink-0">Moodle</span>
-												{:else if item.source === "timetable"}
-													<span class="text-[10px] text-subtle font-medium shrink-0">Calendrier</span>
-												{/if}
-											</div>
-											{#if item.description}
-												<p class="text-xs text-subtle line-through truncate mt-0.5">
-													{item.description}
-												</p>
-											{/if}
-										</div>
-									</div>
-
-									<!-- Catégorie (au milieu) -->
-									<div class="shrink-0 hidden sm:flex items-center justify-center">
-										{#if item.category === 'DS'}
-											<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-app-raised text-muted">
-												DS
-											</span>
-										{:else if item.category === 'DM'}
-											<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-app-raised text-muted">
-												DM
-											</span>
-										{:else if item.category === 'TP'}
-											<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-app-raised text-muted">
-												TP
-											</span>
-										{:else}
-											<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-app-raised text-muted">
-												Autres
-											</span>
-										{/if}
-									</div>
-
-									<!-- Date et délai (à droite) -->
-									<div class="flex flex-col items-end shrink-0 text-right">
-										<span class="text-xs font-medium text-muted">
-											Terminé
-										</span>
-										<span class="text-[11px] text-subtle mt-0.5">
-											{formatDateFr(item.due_date)}
-										</span>
-									</div>
-								</div>
-							{/each}
-						</div>
-					{/if}
+					<div class="rounded-2xl border border-app-border bg-app-card px-4 divide-y divide-app-border">
+						{#each doneItems() as item (item.id)}{@render row(item)}{/each}
+					</div>
 				{/if}
-			</div>
-		</div>
+			</section>
+		{/if}
 	{/if}
 
 	<!-- Sidebar latérale à droite (Détail du devoir) -->

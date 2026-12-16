@@ -84,283 +84,85 @@
 	});
 </script>
 
-<div class="space-y-6 relative">
-	<!-- En-tête -->
-	<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-app-border">
-		<div>
-			<h1 class="text-xl font-bold tracking-tight text-fg">Absences</h1>
-		</div>
-
-		<button
-			onclick={() => loadAbsences(true)}
-			disabled={isLoading}
-			class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-app-card hover:bg-fg/[0.04] border border-app-border text-xs font-medium text-muted hover:text-fg transition-all cursor-pointer"
-		>
-			<RefreshCw class="w-3.5 h-3.5 {isLoading ? 'animate-spin text-cyan-400' : ''}" />
-			<span>Actualiser</span>
+<div class="space-y-6 relative max-w-3xl min-w-0">
+	<header class="hidden md:flex items-end justify-between">
+		<h1 class="text-3xl font-bold tracking-tight text-fg">Absences</h1>
+		<button type="button" onclick={() => loadAbsences(true)} disabled={isLoading} class="p-2 rounded-xl bg-app-card border border-app-border text-muted hover:text-fg cursor-pointer" aria-label="Actualiser les absences">
+			<RefreshCw class="w-4 h-4 {isLoading ? 'animate-spin text-cyan-400' : ''}" />
 		</button>
-	</div>
+	</header>
 
 	{#if isLoading && !absencesData}
-		<div class="space-y-6">
-			<!-- 3 KPIs Skeletons -->
-			<div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-				{#each Array(3) as _}
-					<Card class="flex flex-col justify-between py-4 px-5 space-y-4">
-						<div class="space-y-2">
-							<Skeleton class="h-3 w-32" />
-							<div class="flex items-baseline gap-2">
-								<Skeleton class="h-8 w-16" />
-								<Skeleton class="h-3 w-24" />
-							</div>
-						</div>
-						<div class="pt-3 border-t border-app-border flex items-center justify-between">
-							<Skeleton class="h-3 w-28" />
-							<Skeleton class="h-4 w-16 rounded-full" />
-						</div>
-					</Card>
-				{/each}
-			</div>
-
-			<!-- Filtres Skeleton -->
-			<div class="flex items-center gap-2 pb-1 border-b border-app-border">
-				<Skeleton class="h-8 w-24 rounded-lg" />
-				<Skeleton class="h-8 w-28 rounded-lg" />
-				<Skeleton class="h-8 w-32 rounded-lg" />
-				<Skeleton class="h-8 w-20 rounded-lg" />
-			</div>
-
-			<!-- Liste Skeleton -->
-			<Card class="space-y-4 p-5">
-				<div class="flex items-center justify-between">
-					<div class="space-y-1.5">
-						<Skeleton class="h-4 w-36" />
-						<Skeleton class="h-3 w-48" />
-					</div>
-					<Skeleton class="h-3 w-24" />
-				</div>
-
-				<div class="border border-app-border rounded-xl overflow-hidden divide-y divide-app-border">
-					{#each Array(4) as _}
-						<div class="p-3.5 flex items-center justify-between bg-app-surface/30">
-							<div class="flex items-center gap-3">
-								<Skeleton class="w-8 h-8 rounded-lg shrink-0" />
-								<div class="space-y-1.5">
-									<Skeleton class="h-3.5 w-40" />
-									<Skeleton class="h-2.5 w-28" />
-								</div>
-							</div>
-							<div class="flex items-center gap-4">
-								<Skeleton class="h-5 w-20 rounded-full" />
-								<Skeleton class="h-3 w-20" />
-							</div>
-						</div>
-					{/each}
-				</div>
-			</Card>
-		</div>
-	{:else if error}
-		<div class="p-4 rounded-lg bg-red-600/20 text-red-300 text-xs font-medium">
-			{error}
+		<div class="space-y-3">{#each Array(3) as _}<Skeleton class="h-20 w-full rounded-2xl" />{/each}</div>
+	{:else if error && !absencesData}
+		<div class="rounded-xl border border-app-border bg-app-card p-5 space-y-3">
+			<p class="text-sm text-fg">{error}</p>
+			<button type="button" onclick={() => loadAbsences(true)} class="text-sm font-semibold text-cyan-400 cursor-pointer">Réessayer</button>
 		</div>
 	{:else if absencesData}
-		<!-- 3 KPIs : Absences justifiées (demi-journées), non justifiées (demi-journées), retards (nombre) -->
-		<div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-			<!-- KPI 1 : Absences justifiées (en demi-journées) -->
-			<Card class="flex flex-col justify-between py-4 px-5">
-				<div class="space-y-1">
-					<h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Absences justifiées</h3>
-					<div class="flex items-baseline gap-1.5">
-						<span class="text-3xl font-extrabold text-fg tracking-tight">
-							{absencesData.justifiees_demi_journees ?? 0}
-						</span>
-						<span class="text-xs text-muted">
-							demi-journée{(absencesData.justifiees_demi_journees ?? 0) > 1 ? 's' : ''}
-						</span>
-					</div>
+		{@const unjustified = absencesData.injustifiees_demi_journees ?? 0}
+		<!-- Bilan : trois chiffres sur une ligne -->
+		<div class="rounded-2xl border border-app-border bg-app-card p-5">
+			<div class="grid grid-cols-3 gap-3 text-center">
+				<div>
+					<b class="block text-3xl font-bold tabular-nums {unjustified > 0 ? 'text-red-400' : 'text-fg'}">{unjustified}</b>
+					<span class="text-[13px] text-muted">à justifier</span>
 				</div>
-
-				<div class="flex items-center justify-between pt-3 border-t border-app-border mt-3 text-xs">
-					<span class="text-subtle">
-						Volume : <span class="text-fg font-medium">{absencesData.justifiees_heures ?? 0}h</span> ({absencesData.justifiees_nb ?? 0} créneau{(absencesData.justifiees_nb ?? 0) > 1 ? 'x' : ''})
-					</span>
-					<span class="rounded-md px-2 py-0.5 text-xs font-semibold bg-emerald-600/15 text-emerald-400">
-						Validées
-					</span>
+				<div>
+					<b class="block text-3xl font-bold tabular-nums text-fg">{absencesData.justifiees_demi_journees ?? 0}</b>
+					<span class="text-[13px] text-muted">justifiées</span>
 				</div>
-			</Card>
-
-			<!-- KPI 2 : Absences non justifiées (en demi-journées) -->
-			<Card class="flex flex-col justify-between py-4 px-5">
-				<div class="space-y-1">
-					<h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Absences non justifiées</h3>
-					<div class="flex items-baseline gap-1.5">
-						<span class="text-3xl font-extrabold text-fg tracking-tight">
-							{absencesData.injustifiees_demi_journees ?? 0}
-						</span>
-						<span class="text-xs text-muted">
-							demi-journée{(absencesData.injustifiees_demi_journees ?? 0) > 1 ? 's' : ''}
-						</span>
-					</div>
+				<div>
+					<b class="block text-3xl font-bold tabular-nums text-fg">{absencesData.retards_nb ?? 0}</b>
+					<span class="text-[13px] text-muted">retards</span>
 				</div>
-
-				<div class="flex items-center justify-between pt-3 border-t border-app-border mt-3 text-xs">
-					<span class="text-subtle">
-						Volume : <span class="text-fg font-medium">{absencesData.injustifiees_heures ?? 0}h</span>
-					</span>
-					{#if (absencesData.injustifiees_demi_journees ?? 0) > 0}
-						<span class="rounded-md px-2 py-0.5 text-xs font-semibold bg-rose-600/15 text-rose-400">
-							Justification requise
-						</span>
-					{:else}
-						<span class="rounded-md px-2 py-0.5 text-xs font-semibold bg-emerald-600/15 text-emerald-400">
-							À jour
-						</span>
-					{/if}
-				</div>
-			</Card>
-
-			<!-- KPI 3 : Retards (en nombre) -->
-			<Card class="flex flex-col justify-between py-4 px-5">
-				<div class="space-y-1">
-					<h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Retards</h3>
-					<div class="flex items-baseline gap-1.5">
-						<span class="text-3xl font-extrabold text-fg tracking-tight">
-							{absencesData.retards_nb ?? 0}
-						</span>
-						<span class="text-xs text-muted">retard{(absencesData.retards_nb ?? 0) > 1 ? 's' : ''}</span>
-					</div>
-				</div>
-
-				<div class="flex items-center justify-between pt-3 border-t border-app-border mt-3 text-xs">
-					<span class="text-subtle">
-						Volume total manqué : <span class="text-fg font-medium">{absencesData.total_heures ?? 0}h</span>
-					</span>
-					{#if (absencesData.retards_nb ?? 0) > 0}
-						<span class="rounded-md px-2 py-0.5 text-xs font-semibold bg-amber-600/15 text-amber-400">
-							{absencesData.retards_nb} retard{(absencesData.retards_nb > 1 ? 's' : '')}
-						</span>
-					{:else}
-						<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-app-raised2 text-fg">
-							À l'heure
-						</span>
-					{/if}
-				</div>
-			</Card>
+			</div>
+			<p class="text-[13px] text-muted text-center mt-4 pt-3 border-t border-app-border">
+				Demi-journées d'absence · {formatDuration(absencesData.total_heures)} manquées au total
+			</p>
 		</div>
 
-		<!-- Filtres de statut -->
-		<div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none border-b border-app-border">
+		<div class="flex items-center gap-1.5 overflow-x-auto scrollbar-none" role="tablist" aria-label="Filtrer">
 			{#each [
-				{ id: 'ALL', label: 'Toutes les absences', count: (absencesData.creneaux || []).length },
-				{ id: 'JUSTIFIED', label: 'Justifiées', count: absencesData.justifiees_nb ?? 0 },
-				{ id: 'UNJUSTIFIED', label: 'Non justifiées', count: absencesData.injustifiees_nb ?? 0 }
+				{ id: "ALL", label: "Toutes" },
+				{ id: "JUSTIFIED", label: "Justifiées" },
+				{ id: "UNJUSTIFIED", label: "Non justifiées" },
+				...((absencesData.retards_nb ?? 0) > 0 ? [{ id: "RETARD", label: "Retards" }] : [])
 			] as f}
 				<button
+					type="button"
+					role="tab"
+					aria-selected={filterStatus === f.id}
 					onclick={() => (filterStatus = f.id)}
-					class="px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 {filterStatus === f.id
-						? 'bg-fg/[0.08] text-fg shadow-xs'
-						: 'text-muted hover:text-fg hover:bg-fg/[0.03]'}"
-				>
-					<span>{f.label}</span>
-					<span class="px-1.5 py-0.2 rounded-full text-[10px] bg-fg/[0.08] text-fg">
-						{f.count}
-					</span>
-				</button>
+					class="px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap cursor-pointer transition-colors {filterStatus === f.id ? 'bg-cyan-600/12 text-cyan-400' : 'text-muted hover:text-fg hover:bg-app-hover'}"
+				>{f.label}</button>
 			{/each}
-			{#if (absencesData.retards_nb ?? 0) > 0}
-				<button
-					onclick={() => (filterStatus = 'RETARD')}
-					class="px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 {filterStatus === 'RETARD'
-						? 'bg-fg/[0.08] text-fg shadow-xs'
-						: 'text-muted hover:text-fg hover:bg-fg/[0.03]'}"
-				>
-					<span>Retards</span>
-					<span class="px-1.5 py-0.2 rounded-full text-[10px] bg-fg/[0.08] text-fg">
-						{absencesData.retards_nb}
-					</span>
-				</button>
-			{/if}
 		</div>
 
-		<!-- Tableau unifié des créneaux d'absence -->
-		<div class="space-y-2">
-			{#if creneauxList().length === 0}
-				<div class="py-12 text-center border border-dashed border-app-border rounded-xl bg-app-card/40 text-subtle text-xs">
-					{#if filterStatus === 'UNJUSTIFIED'}
-						Aucune absence non justifiée enregistrée. Votre assiduité est exemplaire.
-					{:else if filterStatus === 'JUSTIFIED'}
-						Aucune absence justifiée pour le moment.
-					{:else if filterStatus === 'RETARD'}
-						Aucun retard enregistré.
-					{:else}
-						Félicitations ! Aucune absence enregistrée sur ScoDoc ce semestre.
-					{/if}
-				</div>
-			{:else}
-				<div class="border border-app-border rounded-xl bg-app-card overflow-hidden">
-					<!-- En-tête des colonnes -->
-					<div class="grid grid-cols-12 px-4 py-3 border-b border-app-border text-[11px] font-semibold text-muted uppercase tracking-wider">
-						<div class="col-span-6 sm:col-span-5">Matière & Horaires</div>
-						<div class="hidden sm:block col-span-3">Enseignant</div>
-						<div class="col-span-3 sm:col-span-2 text-right sm:text-center">Durée</div>
-						<div class="col-span-3 sm:col-span-2 text-right">Statut</div>
-					</div>
-
-					<!-- Liste avec séparateurs fins et survol doux -->
-					<div class="divide-y divide-app-border">
-						{#each creneauxList() as c}
-							<div
-								role="button"
-								tabindex="0"
-								onclick={() => (selectedAbsence = c)}
-								onkeydown={(e) => { if (e.key === 'Enter') selectedAbsence = c; }}
-								class="grid grid-cols-12 items-center px-4 py-3 hover:bg-fg/[0.02] transition-colors cursor-pointer gap-2 text-left"
-							>
-								<!-- Colonne 1 : Matière & Date/Heure -->
-								<div class="col-span-6 sm:col-span-5 min-w-0 pr-2">
-									<p class="font-bold text-xs text-fg truncate">
-										{c.matiere || "Module non précisé"}
-									</p>
-									<p class="text-[11px] text-muted mt-0.5 truncate">
-										{formatDateFr(c.date)} • {c.heure_debut} - {c.heure_fin}
-									</p>
-								</div>
-
-								<!-- Colonne 2 : Enseignant -->
-								<div class="hidden sm:block col-span-3 text-xs text-muted truncate">
-									{c.enseignant || "Non renseigné"}
-								</div>
-
-								<!-- Colonne 3 : Durée -->
-								<div class="col-span-3 sm:col-span-2 text-right sm:text-center">
-									<span class="text-xs font-semibold text-fg">
-										{formatDuration(c.duree_heures)}
-									</span>
-								</div>
-
-								<!-- Colonne 4 : Statut avec badge rond plein -->
-								<div class="col-span-3 sm:col-span-2 text-right">
-									{#if c.type === 'retard' || c.statut === 'Retard'}
-										<span class="rounded-md px-2 py-0.5 text-xs font-semibold bg-amber-600/15 text-amber-400 inline-block">
-											Retard
-										</span>
-									{:else if c.justifie}
-										<span class="rounded-md px-2 py-0.5 text-xs font-semibold bg-emerald-600/15 text-emerald-400 inline-block">
-											Justifiée
-										</span>
-									{:else}
-										<span class="rounded-md px-2 py-0.5 text-xs font-semibold bg-rose-600/15 text-rose-400 inline-block">
-											Injustifiée
-										</span>
-									{/if}
-								</div>
-							</div>
-						{/each}
-					</div>
-				</div>
-			{/if}
-		</div>
+		{#if creneauxList().length === 0}
+			<p class="rounded-2xl border border-app-border bg-app-card p-6 text-sm text-muted text-center">
+				{#if filterStatus === "UNJUSTIFIED"}Aucune absence non justifiée.
+				{:else if filterStatus === "JUSTIFIED"}Aucune absence justifiée.
+				{:else if filterStatus === "RETARD"}Aucun retard enregistré.
+				{:else}Aucune absence enregistrée sur ScoDoc ce semestre.{/if}
+			</p>
+		{:else}
+			<div class="rounded-2xl border border-app-border bg-app-card px-4 divide-y divide-app-border">
+				{#each creneauxList() as c}
+					{@const late = c.type === "retard" || c.statut === "Retard"}
+					<button type="button" onclick={() => (selectedAbsence = c)} class="w-full flex items-center gap-3 py-3.5 text-left cursor-pointer">
+						<span class="min-w-0 flex-1">
+							<span class="block font-semibold text-fg truncate">{c.matiere || "Module non précisé"}</span>
+							<span class="block text-[13px] text-muted truncate">{formatDateFr(c.date)} · {c.heure_debut} – {c.heure_fin}{c.enseignant ? ` · ${c.enseignant}` : ""}</span>
+						</span>
+						<span class="text-right shrink-0">
+							<span class="block text-sm font-semibold tabular-nums text-fg">{formatDuration(c.duree_heures)}</span>
+							<span class="block text-[13px] font-medium {late ? 'text-amber-400' : c.justifie ? 'text-muted' : 'text-red-400'}">{late ? "Retard" : c.justifie ? "Justifiée" : "À justifier"}</span>
+						</span>
+					</button>
+				{/each}
+			</div>
+		{/if}
 	{/if}
 
 	<!-- Volet latéral de détail d'un créneau d'absence -->

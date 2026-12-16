@@ -160,21 +160,20 @@
 	const inputClass = "w-full rounded-lg border border-app-border bg-app-surface px-3 py-2 text-xs text-fg placeholder:text-subtle focus:border-cyan-500 focus:outline-none";
 </script>
 
-<div class="space-y-6">
-	<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-app-border">
-		<div>
-			<h1 class="text-xl font-bold tracking-tight text-fg">Notifications</h1>
-		</div>
+<div class="space-y-6 max-w-3xl min-w-0">
+	<header class="flex items-end justify-between gap-3">
+		<h1 class="hidden md:block text-3xl font-bold tracking-tight text-fg">Notifications</h1>
+		<p class="md:hidden text-sm text-muted">Soyez prévenu automatiquement.</p>
 		{#if overview}
 			<button
 				onclick={startNew}
-				class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold cursor-pointer"
+				class="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-cyan-600 hover:bg-cyan-500 text-white text-[13px] font-semibold cursor-pointer"
 			>
-				<Plus class="w-3.5 h-3.5" />
+				<Plus class="w-4 h-4" />
 				<span>Nouvelle notification</span>
 			</button>
 		{/if}
-	</div>
+	</header>
 
 	{#if error}
 		<div class="rounded-lg bg-red-600/20 p-3 text-xs text-red-300 font-medium flex justify-between gap-2">
@@ -194,13 +193,13 @@
 	{:else if overview}
 		<!-- Liste -->
 		{#if overview.rules.length === 0}
-			<div class="py-10 text-center border border-dashed border-app-border rounded-xl bg-app-card/40 text-subtle text-xs">
-				Aucune notification pour l'instant. Créez-en une pour être prévenu automatiquement.
-			</div>
+			<p class="rounded-2xl border border-app-border bg-app-card p-6 text-sm text-muted text-center">
+				Aucune notification pour l'instant. Créez-en une pour être prévenu d'une nouvelle note, d'un devoir proche ou de l'emploi du temps de la semaine suivante.
+			</p>
 		{:else}
-			<div class="border border-app-border rounded-xl bg-app-card overflow-hidden divide-y divide-app-border">
+			<div class="rounded-2xl border border-app-border bg-app-card px-4 divide-y divide-app-border">
 				{#each overview.rules as rule (rule.id)}
-					<div class="flex items-center gap-3 p-3.5">
+					<div class="flex items-center gap-3 py-3.5">
 						<button
 							onclick={() => toggleRule(rule)}
 							role="switch"
@@ -211,8 +210,8 @@
 							<span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-fg transition-transform {rule.enabled ? 'translate-x-4' : ''}"></span>
 						</button>
 						<div class="min-w-0 flex-1">
-							<div class="text-xs font-bold text-fg truncate">{rule.name}</div>
-							<div class="text-xs text-muted truncate">{describe(rule)}</div>
+							<div class="font-semibold text-fg truncate">{rule.name}</div>
+							<div class="text-[13px] text-muted truncate">{describe(rule)}</div>
 						</div>
 						<div class="hidden sm:flex items-center gap-1.5 text-subtle">
 							{#if rule.channels.includes("email")}<Mail class="w-3.5 h-3.5" />{/if}

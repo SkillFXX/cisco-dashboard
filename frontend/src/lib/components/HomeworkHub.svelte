@@ -22,7 +22,7 @@
 	});
 </script>
 
-<div class="space-y-5">
+<div class="space-y-5 min-w-0">
 	<div class="inline-flex p-1 rounded-xl bg-app-card border border-app-border" role="tablist" aria-label="Devoirs">
 		{#each [["todo", "À faire"], ["resources", "Ressources"]] as [id, label]}
 			<button
@@ -36,9 +36,9 @@
 	</div>
 
 	{#if seen.has("todo")}
-		<div class:hidden={segment !== "todo"}><TasksTab {tasksRefreshTrigger} {onOpenAddTask} /></div>
+		<div class="min-w-0" class:hidden={segment !== "todo"}><TasksTab {tasksRefreshTrigger} {onOpenAddTask} /></div>
 	{/if}
 	{#if seen.has("resources")}
-		<div class:hidden={segment !== "resources"}><ResourcesTab {onNavigate} /></div>
+		<div class="min-w-0" class:hidden={segment !== "resources"}><ResourcesTab {onNavigate} /></div>
 	{/if}
 </div>
