@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { auth } from "$lib/stores/auth.svelte";
-	import { Plus } from "lucide-svelte";
+	import { Plus } from "$lib/icons";
 
 	let {
 		activeTab = "dashboard",

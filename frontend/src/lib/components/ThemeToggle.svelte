@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Sun, Moon, SunMoon } from "lucide-svelte";
+	import { Sun, Moon, SunMoon } from "$lib/icons";
 	import { theme, type ThemeMode } from "$lib/stores/theme.svelte";
 
 	const OPTIONS: { mode: ThemeMode; label: string; icon: typeof Sun }[] = [

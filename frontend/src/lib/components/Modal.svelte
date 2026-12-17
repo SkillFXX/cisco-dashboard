@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { cn } from "$lib/utils";
-	import { X } from "lucide-svelte";
+	import { X } from "$lib/icons";
 	import type { Snippet } from "svelte";
 
 	// Mobile : feuille qui monte du bas de l'écran. Bureau : dialogue centré.

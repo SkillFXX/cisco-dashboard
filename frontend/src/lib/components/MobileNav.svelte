@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { auth } from "$lib/stores/auth.svelte";
 	import { navItems } from "$lib/nav";
-	import { MoreHorizontal, LogOut, X, ChevronRight } from "lucide-svelte";
+	import { MoreHorizontal, LogOut, X, ChevronRight } from "$lib/icons";
 	import { sync } from "$lib/stores/sync.svelte";
 
 	let { activeTab = $bindable("dashboard") }: { activeTab: string } = $props();

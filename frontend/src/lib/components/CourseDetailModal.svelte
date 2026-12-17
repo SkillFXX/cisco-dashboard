@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Clock, MapPin, User as UserIcon, Users, Plus } from "lucide-svelte";
+	import { Clock, MapPin, User as UserIcon, Users, Plus } from "$lib/icons";
 	import { api } from "$lib/api";
 	import { subjectColor } from "$lib/utils";
 	import Modal from "./Modal.svelte";

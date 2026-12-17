@@ -2,7 +2,7 @@
 	import { onMount } from "svelte";
 	import { api } from "$lib/api";
 	import { formatGrade, smoothPath, subjectColor } from "$lib/utils";
-	import { ChevronDown, Search, RefreshCw } from "lucide-svelte";
+	import { ChevronDown, Search, RefreshCw } from "$lib/icons";
 	import Skeleton from "../Skeleton.svelte";
 	import EvaluationDetailModal from "../EvaluationDetailModal.svelte";
 	import GradeHistoryChart from "../GradeHistoryChart.svelte";

@@ -4,7 +4,7 @@
 	import { auth } from "$lib/stores/auth.svelte";
 	import Card from "../Card.svelte";
 	import Skeleton from "../Skeleton.svelte";
-	import { ShieldCheck, Server, Users, Trash2, KeyRound, Pencil, Send, Check, X, Search } from "lucide-svelte";
+	import { ShieldCheck, Server, Users, Trash2, KeyRound, Pencil, Send, Check, X, Search } from "$lib/icons";
 
 	let isLoading = $state(true);
 	let error = $state("");

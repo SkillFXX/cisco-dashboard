@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowUpRight } from "lucide-svelte";
+	import { ArrowUpRight } from "$lib/icons";
 
 	let { onclick, label = "Voir tout" }: { onclick: () => void; label?: string } = $props();
 </script>

@@ -5,7 +5,7 @@
 		ChevronLeft,
 		ChevronRight,
 		RefreshCw
-	} from "lucide-svelte";
+	} from "$lib/icons";
 	import {
 		toLocalIsoDate,
 		getMondayOfDate,

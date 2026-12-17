@@ -22,7 +22,7 @@
 		Presentation,
 		RefreshCw,
 		Search
-	} from "lucide-svelte";
+	} from "$lib/icons";
 
 	let { onNavigate }: { onNavigate?: (tab: string) => void } = $props();
 

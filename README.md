@@ -30,7 +30,7 @@
 ## Stack
 
 - **Backend** : FastAPI (Python 3.12), SQLAlchemy 2 + SQLite, JWT, bcrypt, connecteur [`scodoc-api`](https://pypi.org/project/scodoc-api/)
-- **Frontend** : SvelteKit (Svelte 5), Tailwind CSS v4, Lucide
+- **Frontend** : SvelteKit (Svelte 5), Tailwind CSS v4, icônes [Papicons](https://github.com/PapillonApp/papicons) (MIT, Association Papillon)
 
 ## Déploiement (Docker Compose)
 

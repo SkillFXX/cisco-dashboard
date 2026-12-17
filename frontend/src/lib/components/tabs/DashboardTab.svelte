@@ -5,7 +5,7 @@
 	import { formatGrade, subjectColor, dueText } from "$lib/utils";
 	import Skeleton from "../Skeleton.svelte";
 	import CourseDetailModal from "../CourseDetailModal.svelte";
-	import { AlertTriangle, ChevronRight } from "lucide-svelte";
+	import { AlertTriangle, ChevronRight } from "$lib/icons";
 
 	let {
 		onOpenAddTask,

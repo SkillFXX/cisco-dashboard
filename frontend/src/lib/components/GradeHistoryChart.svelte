@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { TrendingUp, TrendingDown, Minus } from "lucide-svelte";
+	import { TrendingUp, TrendingDown, Minus } from "$lib/icons";
 	import { smoothPath } from "$lib/utils";
 
 	type Point = { day: string; moyenne: number | null; rang: number | null; total_promo: number | null; moy_promo?: number | null };

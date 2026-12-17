@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronLeft, ChevronRight, Calendar } from "lucide-svelte";
+	import { ChevronLeft, ChevronRight, Calendar } from "$lib/icons";
 
 	// value au format "YYYY-MM-DDTHH:mm" (compatible datetime-local)
 	let { value = $bindable(""), id = "" }: { value: string; id?: string } = $props();

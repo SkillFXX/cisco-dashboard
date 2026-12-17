@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from "svelte";
-	import { Sparkles, X, Send, RotateCcw } from "lucide-svelte";
+	import { Sparkles, X, Send, RotateCcw } from "$lib/icons";
 	import { api } from "$lib/api";
 
 	let { refreshKey = 0 }: { refreshKey?: number } = $props();

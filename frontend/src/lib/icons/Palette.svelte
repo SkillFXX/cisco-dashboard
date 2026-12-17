@@ -1,0 +1,5 @@
+<script lang="ts">
+	let { class: className = "" }: { class?: string; [key: string]: any } = $props();
+</script>
+
+<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" class={className} aria-hidden="true"><path d="M12.243 3.857c5.105 0 10.322 4.214 8.318 9-1.388 3.317-6.418 1.914-7.856 3.5-1.694 1.869 2.772 5.5-2.773 5.5-4.825 0-6.932-4.03-6.932-9s4.139-9 9.243-9M8 13.857a2 2 0 1 0 0 4 2 2 0 0 0 0-4m1-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4m6-1a2 2 0 1 0 0 4 2 2 0 0 0 0-4" fill-rule="evenodd" clip-rule="evenodd"/></svg>

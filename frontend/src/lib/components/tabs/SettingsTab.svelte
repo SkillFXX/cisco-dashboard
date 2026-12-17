@@ -6,7 +6,7 @@
 	import { theme, type ThemeMode } from "$lib/stores/theme.svelte";
 	import { api } from "$lib/api";
 	import { auth } from "$lib/stores/auth.svelte";
-	import { FileText, BookOpen, Calendar, Palette, Webhook, Sparkles, Users, User, ChevronRight, Check, AlertCircle, LogOut } from "lucide-svelte";
+	import { FileText, BookOpen, Calendar, Palette, Webhook, Sparkles, Users, User, ChevronRight, Check, AlertCircle, LogOut } from "$lib/icons";
 
 	// Profile state
 	let email = $state(auth.user?.email || "");

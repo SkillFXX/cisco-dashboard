@@ -24,7 +24,7 @@
 		MapPin,
 		Check,
 		Pencil
-	} from "lucide-svelte";
+	} from "$lib/icons";
 
 	let {
 		onOpenAddTask,

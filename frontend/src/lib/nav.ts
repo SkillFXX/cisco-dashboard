@@ -1,4 +1,4 @@
-import { House, Calendar, GraduationCap, SquareCheckBig, Clock, Settings, Bell, ShieldCheck } from "lucide-svelte";
+import { House, Calendar, GraduationCap, SquareCheckBig, Clock, Settings, Bell, ShieldCheck } from "$lib/icons";
 
 export interface NavItem {
 	id: string;

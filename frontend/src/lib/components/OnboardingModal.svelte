@@ -15,7 +15,7 @@
 		ArrowLeft,
 		Link2,
 		AlertCircle
-	} from "lucide-svelte";
+	} from "$lib/icons";
 
 	let {
 		open = $bindable(false),

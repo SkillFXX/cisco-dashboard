@@ -7,7 +7,7 @@
 	import LoginPreview from "./LoginPreview.svelte";
 	import { onMount } from "svelte";
 	import { api } from "$lib/api";
-	import { ArrowRight, Mail, Lock } from "lucide-svelte";
+	import { ArrowRight, Mail, Lock } from "$lib/icons";
 
 	let mode = $state<"login" | "register" | "forgot" | "reset">("login");
 	let canResetPassword = $state(false);

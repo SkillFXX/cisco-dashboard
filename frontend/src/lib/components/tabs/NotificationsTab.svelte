@@ -4,7 +4,7 @@
 	import Card from "../Card.svelte";
 	import Modal from "../Modal.svelte";
 	import Skeleton from "../Skeleton.svelte";
-	import { Mail, Webhook, Plus, Trash2, Pencil, Check, X } from "lucide-svelte";
+	import { Mail, Webhook, Plus, Trash2, Pencil, Check, X } from "$lib/icons";
 
 	type Rule = {
 		id?: number;

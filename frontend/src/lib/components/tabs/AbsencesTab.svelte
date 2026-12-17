@@ -13,7 +13,7 @@
 		User as UserIcon,
 		CheckCircle2,
 		AlertCircle
-	} from "lucide-svelte";
+	} from "$lib/icons";
 
 	let absencesData = $state<any>(null);
 	let isLoading = $state(true);

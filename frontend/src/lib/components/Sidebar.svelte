@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { auth } from "$lib/stores/auth.svelte";
 	import { sync } from "$lib/stores/sync.svelte";
-	import { LogOut } from "lucide-svelte";
+	import { LogOut } from "$lib/icons";
 	import { navItems } from "$lib/nav";
 
 	let {

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { WifiOff } from "lucide-svelte";
+	import { WifiOff } from "$lib/icons";
 	import { sync } from "$lib/stores/sync.svelte";
 
 	let offline = $state(false);
