@@ -170,6 +170,28 @@ class GradeSnapshot(Base):
     moy_promo = Column(Float, nullable=True)  # moyenne de la promo (classe) ce jour-la
 
 
+class MetricSnapshot(Base):
+    """Historique fin, un point par jour et par element (moyenne generale, UE, matiere, evaluation, absences).
+    Les valeurs sont conservees pour un usage futur ; l'interface ne les affiche pas encore (sauf la date d'apparition des notes)."""
+    __tablename__ = "metric_snapshots"
+    __table_args__ = (UniqueConstraint("user_id", "kind", "key", "day", name="uq_metric_user_kind_key_day"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    kind = Column(String(12), nullable=False, index=True)  # general | ue | matiere | eval | absences
+    key = Column(String(80), nullable=False, index=True)  # code UE / matiere, id d'evaluation, "all"
+    day = Column(String(10), nullable=False)  # YYYY-MM-DD
+    label = Column(String(200), nullable=True)
+    value = Column(Float, nullable=True)  # moyenne (general, UE, matiere) ou note (evaluation)
+    rang = Column(Integer, nullable=True)
+    total_promo = Column(Integer, nullable=True)
+    min_promo = Column(Float, nullable=True)
+    moy_promo = Column(Float, nullable=True)
+    max_promo = Column(Float, nullable=True)
+    extra = Column(Text, nullable=True)  # JSON : valeurs annexes (ECTS, coefficient, compteurs d'absences...)
+    baseline = Column(Boolean, default=False, nullable=False)  # releve initial : la date d'apparition reelle est inconnue
+
+
 class PublicProfile(Base):
     """Mode public : l'etudiant accepte de partager ses notes, sa moyenne et son rang avec les autres etudiants de sa promo qui ont fait de meme."""
     __tablename__ = "public_profiles"

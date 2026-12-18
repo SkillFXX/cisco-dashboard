@@ -122,3 +122,28 @@ def get_history(
         {"day": r.day, "moyenne": r.moyenne, "rang": r.rang, "total_promo": r.total_promo, "moy_promo": r.moy_promo}
         for r in rows
     ]
+
+
+@router.get("/history/details")
+def get_history_details(
+    kind: Optional[str] = Query(None, description="general | ue | matiere | eval | absences"),
+    key: Optional[str] = Query(None, description="Code de l'UE / matiere, id d'evaluation"),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Historique jour par jour de toutes les valeurs suivies (non affiche dans l'interface pour le moment)."""
+    import json
+    from ..models import MetricSnapshot
+    q = db.query(MetricSnapshot).filter(MetricSnapshot.user_id == current_user.id)
+    if kind:
+        q = q.filter(MetricSnapshot.kind == kind)
+    if key:
+        q = q.filter(MetricSnapshot.key == key)
+    return [
+        {
+            "kind": r.kind, "key": r.key, "day": r.day, "label": r.label, "value": r.value, "rang": r.rang,
+            "total_promo": r.total_promo, "min_promo": r.min_promo, "moy_promo": r.moy_promo, "max_promo": r.max_promo,
+            "extra": json.loads(r.extra) if r.extra else None, "baseline": r.baseline,
+        }
+        for r in q.order_by(MetricSnapshot.kind, MetricSnapshot.key, MetricSnapshot.day).all()
+    ]

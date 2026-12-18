@@ -74,6 +74,80 @@ def record_grade_snapshot(user_id: int, stats: Dict[str, Any]) -> None:
         db.close()
 
 
+def _num(v):
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def record_metric_snapshots(user_id: int, result: Dict[str, Any]) -> Dict[str, str]:
+    """Memorise chaque jour toutes les valeurs qui evoluent (UE, matieres, evaluations, absences).
+    Renvoie {id d'evaluation: jour ou elle est apparue} pour les evaluations vues apres le premier releve."""
+    import datetime
+    import json
+    from ..database import SessionLocal
+    from ..models import MetricSnapshot
+    today = datetime.date.today().isoformat()
+    rows: list[dict] = []
+    stats = result.get("stats") or {}
+    rows.append(dict(kind="general", key="all", label="Moyenne générale", value=_num(stats.get("moyenne_generale")), rang=stats.get("rang"),
+                     total_promo=stats.get("total_promo"), min_promo=_num(stats.get("min_promo")), moy_promo=_num(stats.get("moy_promo")),
+                     max_promo=_num(stats.get("max_promo")), extra={"ects_acquis": stats.get("ects_acquis"), "ects_total": stats.get("ects_total")}))
+    for ue in result.get("ues") or []:
+        rows.append(dict(kind="ue", key=str(ue.get("code")), label=ue.get("titre"), value=_num(ue.get("moyenne")), rang=ue.get("rang"),
+                         total_promo=ue.get("total_promo"), min_promo=_num(ue.get("min_promo")), moy_promo=_num(ue.get("moy_promo")),
+                         max_promo=_num(ue.get("max_promo")), extra={"ects": ue.get("ects"), "status": ue.get("status")}))
+    for mat in result.get("matieres") or []:
+        rows.append(dict(kind="matiere", key=str(mat.get("code")), label=mat.get("titre"), value=_num(mat.get("moyenne")),
+                         extra={"type": mat.get("type"), "evaluations": mat.get("evaluations_count")}))
+        for ev in mat.get("evaluations") or []:
+            if ev.get("note") is None or ev.get("id") is None:
+                continue
+            rows.append(dict(kind="eval", key=str(ev["id"]), label=ev.get("description"), value=_num(ev.get("note")),
+                             min_promo=_num(ev.get("min_promo")), moy_promo=_num(ev.get("moy_promo")), max_promo=_num(ev.get("max_promo")),
+                             extra={"matiere": mat.get("code"), "coefficient": ev.get("coefficient"), "date": ev.get("date")}))
+    ab = result.get("absences") or {}
+    rows.append(dict(kind="absences", key="all", label="Absences", value=_num(ab.get("total_heures")),
+                     extra={k: ab.get(k) for k in ("injustifiees_demi_journees", "justifiees_demi_journees", "total_demi_journees", "total_nb",
+                                                  "injustifiees_nb", "injustifiees_heures", "justifiees_nb", "justifiees_heures", "retards_nb", "retards_heures")}))
+
+    db = SessionLocal()
+    try:
+        first_run = db.query(MetricSnapshot.id).filter_by(user_id=user_id, kind="eval").first() is None
+        existing = {(r.kind, r.key): r for r in db.query(MetricSnapshot).filter_by(user_id=user_id, day=today).all()}
+        for r in rows:
+            if r["kind"] != "general" and r["value"] is None and r["kind"] != "absences" and r.get("rang") is None:
+                continue
+            row = existing.get((r["kind"], r["key"]))
+            if not row:
+                row = MetricSnapshot(user_id=user_id, day=today, kind=r["kind"], key=r["key"], baseline=first_run and r["kind"] == "eval")
+                db.add(row)
+            row.label = (r.get("label") or "")[:200] or None
+            row.value = r.get("value")
+            row.rang = r.get("rang")
+            row.total_promo = r.get("total_promo")
+            row.min_promo = r.get("min_promo")
+            row.moy_promo = r.get("moy_promo")
+            row.max_promo = r.get("max_promo")
+            row.extra = json.dumps(r.get("extra"), default=str) if r.get("extra") else None
+        db.commit()
+        seen = (
+            db.query(MetricSnapshot.key, MetricSnapshot.day, MetricSnapshot.baseline)
+            .filter_by(user_id=user_id, kind="eval")
+            .order_by(MetricSnapshot.day.asc())
+            .all()
+        )
+        out: Dict[str, str] = {}
+        for key, day, baseline in seen:
+            if key not in out:
+                out[key] = None if baseline else day
+        return out
+    except Exception as e:
+        db.rollback()
+        logger.debug(f"Historique detaille ignore: {e}")
+        return {}
+    finally:
+        db.close()
+
+
 def fetch_scodoc_data(
     user_id: int,
     url: Optional[str],
@@ -266,9 +340,17 @@ def fetch_scodoc_data(
             }
         }
 
+        record_grade_snapshot(user_id, result.get("stats") or {})
+        # Historique detaille + date d'apparition de chaque note (inconnue pour celles deja presentes au premier releve)
+        seen_at = record_metric_snapshots(user_id, result)
+        for mat in result["matieres"]:
+            for ev in mat["evaluations"]:
+                ev["seen_at"] = seen_at.get(str(ev.get("id")))
+        for ev in result["recent_grades"]:
+            ev["seen_at"] = seen_at.get(str(ev.get("id")))
+
         # Mise en cache persistant SQLite (15 minutes)
         set_cached_data(cache_key, result, ttl_seconds=900)
-        record_grade_snapshot(user_id, result.get("stats") or {})
         return result
 
     except Exception as e:

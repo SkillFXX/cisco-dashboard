@@ -73,6 +73,14 @@
 			.sort((a, b) => (b.moyenne != null ? 1 : 0) - (a.moyenne != null ? 1 : 0) || String(a.code).localeCompare(String(b.code)));
 	});
 
+	// Dernières notes : classées par date d'apparition dans ScoDoc (sinon par date de l'évaluation)
+	let latest = $derived.by(() => {
+		const all: any[] = [];
+		for (const m of (gradesData?.matieres ?? []) as any[])
+			for (const ev of m.evaluations ?? []) if (ev.note != null) all.push({ m, ev, at: String(ev.seen_at ?? ev.date ?? "").slice(0, 10) });
+		return all.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
+	});
+
 	// Courbe de la moyenne (un point par jour de connexion)
 	const W = 320;
 	const H = 96;
@@ -156,6 +164,27 @@
 					<span class="text-cyan-400 font-medium">Comparer</span>
 				</button>
 				</div>
+
+				{#if latest.length}
+					<section class="space-y-2">
+						<h2 class="text-[13px] font-semibold text-muted">Dernières notes</h2>
+						<div class="rounded-2xl border border-app-border bg-app-card px-4 divide-y divide-app-border">
+							{#each latest as { m, ev } (ev.id)}
+								<button type="button" onclick={() => openEvaluation(m, ev)} class="w-full flex items-center gap-3 py-3 text-left cursor-pointer">
+									<span class="w-[3px] self-stretch rounded-full" style="background:{subjectColor(m.code)}"></span>
+									<span class="min-w-0 flex-1">
+										<span class="block text-sm font-semibold text-fg truncate">{ev.description || "Évaluation"}</span>
+										<span class="block text-[13px] text-muted truncate">{m.code} {m.titre} · {ev.seen_at ? `ajoutée le ${dateFr(ev.seen_at)}` : dateFr(ev.date)}</span>
+									</span>
+									<span class="text-right">
+										<span class="block font-bold tabular-nums text-fg">{formatGrade(ev.note)}</span>
+										{#if ev.moy_promo != null}<span class="block text-[12px] text-subtle tabular-nums">promo {formatGrade(ev.moy_promo)}</span>{/if}
+									</span>
+								</button>
+							{/each}
+						</div>
+					</section>
+				{/if}
 
 				{#if ues.length}
 					<section class="space-y-2">
