@@ -129,12 +129,32 @@ export function smoothPath(pts: { x: number; y: number }[]): string {
 }
 
 
-/** Couleur stable d'une matiere (« R101 Reseaux-CM » -> toujours la meme), choisie dans une petite palette calme. */
+/**
+ * Couleur stable d'une matiere, calculee a partir de son code (« R104 Reseaux-CM » -> « R104 »).
+ * - Codes du type R104 / SAE3.01 : la teinte avance de l'angle d'or (137,5°) a chaque numero, donc R104 et R105
+ *   (comme R104 et R114) tombent toujours sur des teintes tres differentes ; la lettre decale la serie.
+ * - Autres libelles : teinte issue d'un hash des 5 premiers caracteres.
+ * La luminosite et la saturation (OKLCH) sont fixees par le theme : toutes les couleurs ont la meme force visuelle.
+ */
 export function subjectColor(label: string | null | undefined): string {
-	const code = (label || "").match(/^[A-Za-z]+\s?\d+(\.\d+)?/)?.[0] ?? (label || "");
-	let h = 0;
-	for (const ch of code.replace(/\s+/g, "").toUpperCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-	return `var(--subj-${(h % 6) + 1})`;
+	const text = (label || "").trim();
+	const m = text.match(/^([A-Za-z]+)\s?(\d+)(?:\.(\d+))?/);
+	let hue: number;
+	if (m) {
+		const n = parseInt(m[2] + (m[3] ?? ""), 10);
+		let letters = 0;
+		for (const ch of m[1].toUpperCase()) letters = (letters * 31 + ch.charCodeAt(0)) % 360;
+		hue = (n * 137.508 + letters) % 360;
+	} else {
+		let h = 2166136261;
+		for (const ch of text.replace(/\s+/g, "").slice(0, 5).toUpperCase()) {
+			h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+		}
+		h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+		h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
+		hue = (h ^ (h >>> 16)) % 360;
+	}
+	return `oklch(var(--subj-l) var(--subj-c) ${hue.toFixed(1)})`;
 }
 
 /** « Aujourd'hui », « Demain », « Jeudi » (moins d'une semaine) ou « 19 déc. » : echeance lisible, sans badge. */

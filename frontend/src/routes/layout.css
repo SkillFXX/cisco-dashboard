@@ -37,7 +37,7 @@
 	--fg: #eceef2;
 	--fg-muted: #a1a8b6;
 	--fg-subtle: #8890a0;
-	--subj-1: #7aa8ff; --subj-2: #b79cff; --subj-3: #f2b33d; --subj-4: #4fd6a0; --subj-5: #ff86b4; --subj-6: #3cc8dc;
+	--subj-l: 0.78; --subj-c: 0.13;
 	/* Accent unique (bleu) : remplace l'ancienne teinte cyan dans toute l'interface */
 	--color-cyan-200: #cfdcff; --color-cyan-300: #a9c3ff; --color-cyan-400: #7ba3ff; --color-cyan-500: #5188f6;
 	--color-cyan-600: #2f6fed; --color-cyan-700: #2559c9; --color-cyan-900: #172a57; --color-cyan-950: #0f1a33;
@@ -56,7 +56,7 @@
 	--fg: #14171f;
 	--fg-muted: #586070;
 	--fg-subtle: #687082;
-	--subj-1: #2f63d6; --subj-2: #7a4fd6; --subj-3: #b86a00; --subj-4: #1b8f62; --subj-5: #d13a7c; --subj-6: #0a7f91;
+	--subj-l: 0.55; --subj-c: 0.15;
 	--color-cyan-200: #2559c9; --color-cyan-300: #1d4ed8; --color-cyan-400: #1d4ed8; --color-cyan-500: #2f6fed;
 	--color-cyan-600: #2f6fed; --color-cyan-700: #2559c9; --color-cyan-900: #dbe6ff; --color-cyan-950: #e8f0fe;
 }
@@ -75,7 +75,7 @@
 		--fg: #14171f;
 		--fg-muted: #586070;
 		--fg-subtle: #687082;
-		--subj-1: #2f63d6; --subj-2: #7a4fd6; --subj-3: #b86a00; --subj-4: #1b8f62; --subj-5: #d13a7c; --subj-6: #0a7f91;
+		--subj-l: 0.55; --subj-c: 0.15;
 		--color-cyan-200: #2559c9; --color-cyan-300: #1d4ed8; --color-cyan-400: #1d4ed8; --color-cyan-500: #2f6fed;
 		--color-cyan-600: #2f6fed; --color-cyan-700: #2559c9; --color-cyan-900: #dbe6ff; --color-cyan-950: #e8f0fe;
 	}
